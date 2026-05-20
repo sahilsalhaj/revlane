@@ -23,6 +23,7 @@ export type Product = {
   condition: string;
   opening_parts_info: string | null;
   seller_internal_tag: string | null;
+  like_count: number;
   is_featured: boolean;
   is_active: boolean;
   brand: CatalogItem;
@@ -35,6 +36,12 @@ export type Product = {
 export type ProductListResponse = {
   items: Product[];
   total: number;
+};
+
+export type ProductLikeResponse = {
+  product_id: string;
+  like_count: number;
+  liked: boolean;
 };
 
 export type CartLine = {

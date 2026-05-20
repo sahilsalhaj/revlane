@@ -14,3 +14,21 @@ def test_search_api_handles_brand_terms_and_typo_fallback(client: TestClient, se
 
     assert response.status_code == 200
     assert response.json()["items"][0]["slug"] == "kaido-house-datsun-510-wagon"
+
+
+def test_search_api_filters_instead_of_returning_every_product(client: TestClient, seeded_marketplace: dict[str, object]):
+    response = client.get("/api/search", params={"q": "skyline"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 1
+    assert [item["slug"] for item in payload["items"]] == ["mini-gt-nissan-skyline-gt-r-r34"]
+
+
+def test_search_api_empty_query_intentionally_returns_all_products(
+    client: TestClient, seeded_marketplace: dict[str, object]
+):
+    response = client.get("/api/search", params={"q": ""})
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 2

@@ -53,6 +53,16 @@ class ProductUpdate(BaseModel):
     is_active: bool | None = None
 
 
+class ProductLikeUpdate(BaseModel):
+    liked: bool
+
+
+class ProductLikeOut(BaseModel):
+    product_id: str
+    like_count: int
+    liked: bool
+
+
 class ProductOut(BaseModel):
     id: str
     created_at: datetime
@@ -64,6 +74,7 @@ class ProductOut(BaseModel):
     condition: str
     opening_parts_info: str | None
     seller_internal_tag: str | None
+    like_count: int
     is_featured: bool
     is_active: bool
     brand: CatalogItemOut

@@ -11,6 +11,7 @@ const product = {
   condition: "Mint card",
   opening_parts_info: "Sealed body",
   seller_internal_tag: "APX-R34",
+  like_count: 12,
   is_featured: true,
   is_active: true,
   brand: { id: "b1", name: "MINI GT", slug: "mini-gt", is_active: true },

@@ -34,6 +34,7 @@ class Product(IdMixin, TimestampMixin, Base):
     opening_parts_info: Mapped[str | None] = mapped_column(String(240), nullable=True)
     seller_internal_tag: Mapped[str | None] = mapped_column(String(80), nullable=True)
     search_document: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    like_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

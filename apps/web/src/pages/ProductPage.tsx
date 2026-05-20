@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MessageCircle, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ProductCard } from "../components/product-card";
+import { ProductLikeButton } from "../components/product-like-button";
 import { Seo } from "../components/seo";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -103,7 +104,10 @@ export function ProductPage() {
               <Badge>{product.condition}</Badge>
             </div>
             <div className="space-y-3">
-              <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
+                <ProductLikeButton product={product} size="md" className="mt-1 shrink-0" />
+              </div>
               <p className="leading-7 text-muted-foreground">{product.description}</p>
             </div>
             <div className="grid grid-cols-2 gap-4 rounded-lg border border-white/[0.08] bg-card/90 p-4 shadow-soft">
@@ -124,16 +128,20 @@ export function ProductPage() {
                 <p className="font-medium">{product.opening_parts_info ?? "Not specified"}</p>
               </div>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Button
                 disabled={product.quantity_remaining <= 0}
                 onClick={handleAddToCart}
-                className={justAdded ? "flex-1 cart-added" : "flex-1"}
+                className={justAdded ? "cart-added px-4" : "px-4"}
               >
+                <ShoppingBag className="h-4 w-4" />
                 Add to Cart
               </Button>
-              <Button asChild variant="outline" className="flex-1">
-                <Link to="/cart">Checkout on WhatsApp</Link>
+              <Button asChild variant="outline" className="px-4">
+                <Link to="/cart">
+                  <MessageCircle className="h-4 w-4" />
+                  Checkout on WhatsApp
+                </Link>
               </Button>
             </div>
           </section>

@@ -2,6 +2,7 @@ import type {
   Analytics,
   CatalogItem,
   Product,
+  ProductLikeResponse,
   ProductListResponse,
   Seller,
   SiteSettings,
@@ -51,6 +52,11 @@ export const api = {
   me: (token: string) => request<User>("/auth/me", { token }),
   products: (query = "") => request<ProductListResponse>(`/products${query}`),
   product: (slug: string) => request<Product>(`/products/${slug}`),
+  updateProductLike: (productId: string, liked: boolean) =>
+    request<ProductLikeResponse>(`/products/${productId}/likes`, {
+      method: "POST",
+      body: JSON.stringify({ liked })
+    }),
   search: (query: string, filters = "") =>
     request<ProductListResponse>(`/search?q=${encodeURIComponent(query)}${filters}`),
   brands: () => request<CatalogItem[]>("/catalog/brands"),

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db.session import get_db
 from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product
-from app.schemas.product import ProductListResponse, ProductOut
+from app.schemas.product import ProductLikeOut, ProductLikeUpdate, ProductListResponse, ProductOut
 from app.services.search import SearchDocument, normalize_query, rank_documents, tokenize
 
 router = APIRouter(tags=["products"])
@@ -122,21 +122,18 @@ def search_products(
     )
     normalized = normalize_query(q)
     query_tokens = tokenize(q)
+    if not normalized:
+        total_statement = statement.with_only_columns(func.count()).order_by(None)
+        total = db.scalar(total_statement) or 0
+        products = list(
+            db.scalars(statement.order_by(Product.is_featured.desc(), Product.created_at.desc()).limit(limit)).unique()
+        )
+        return ProductListResponse(items=products, total=total)
+
     search_clauses = [Product.search_document.ilike(f"%{normalized}%")] if normalized else []
     search_clauses.extend(Product.search_document.ilike(f"%{token}%") for token in query_tokens)
     ordered_statement = statement.order_by(Product.is_featured.desc(), Product.updated_at.desc()).limit(500)
-    if search_clauses:
-        narrowed = ordered_statement.where(or_(*search_clauses))
-        candidates = list(db.scalars(narrowed).unique())
-        if len(candidates) < limit:
-            candidate_map = {product.id: product for product in candidates}
-            for product in db.scalars(ordered_statement).unique():
-                candidate_map.setdefault(product.id, product)
-                if len(candidate_map) >= 500:
-                    break
-            candidates = list(candidate_map.values())
-    else:
-        candidates = list(db.scalars(ordered_statement).unique())
+    candidates = list(db.scalars(ordered_statement.where(or_(*search_clauses))).unique()) if search_clauses else []
     docs = [
         SearchDocument(
             id=product.id,
@@ -157,3 +154,20 @@ def search_products(
     product_map = {product.id: product for product in candidates}
     ranked_products = [product_map[product_id] for product_id in ranked_ids[:limit]]
     return ProductListResponse(items=ranked_products, total=len(ranked_ids))
+
+
+@router.post("/products/{product_id}/likes", response_model=ProductLikeOut)
+def update_product_like(
+    product_id: str,
+    payload: ProductLikeUpdate,
+    db: Session = Depends(get_db),
+) -> ProductLikeOut:
+    product = db.scalar(select(Product).where(Product.id == product_id, Product.is_active.is_(True)))
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    delta = 1 if payload.liked else -1
+    product.like_count = max(0, product.like_count + delta)
+    db.commit()
+    db.refresh(product)
+    return ProductLikeOut(product_id=product.id, like_count=product.like_count, liked=payload.liked)

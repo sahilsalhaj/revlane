@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
+import { Footer } from "../components/footer";
 import { Navbar } from "../components/navbar";
 import { ProtectedRoute } from "../components/protected-route";
 import { Skeleton } from "../components/ui/skeleton";
@@ -47,6 +48,7 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
+      {isPortalRoute ? null : <Footer />}
     </div>
   );
 }

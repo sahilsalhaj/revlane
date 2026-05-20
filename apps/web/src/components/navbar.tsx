@@ -1,4 +1,4 @@
-import { Search, ShoppingBag } from "lucide-react";
+import { Home, Search, ShoppingBag } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 
@@ -21,17 +21,17 @@ export function Navbar() {
       <div className="container-pad flex h-16 items-center gap-3 sm:h-[72px]">
         <Link
           to="/"
-          className="group mr-2 flex min-w-0 items-center gap-3 whitespace-nowrap"
+          className="group mr-1 flex min-w-0 items-center gap-3 whitespace-nowrap sm:mr-3"
           aria-label="RevLane home"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-accent/45 bg-accent/10 text-sm font-semibold text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition group-hover:border-accent group-hover:bg-accent/15">
-            DR
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-accent/40 bg-accent/10 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition group-hover:border-accent group-hover:bg-accent/15">
+            <Home className="h-4 w-4" />
           </span>
-          <span className="hidden leading-none sm:block">
+          <span className="leading-none">
             <span className="block font-display text-base font-semibold tracking-wide text-foreground">
               RevLane
             </span>
-            <span className="mt-1 block text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="mt-1 hidden text-[11px] uppercase tracking-[0.22em] text-muted-foreground sm:block">
               Collector Market
             </span>
           </span>
@@ -40,7 +40,8 @@ export function Navbar() {
           className="hidden min-w-0 flex-1 items-center md:flex"
           onSubmit={(event) => {
             event.preventDefault();
-            if (query.trim()) navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+            const trimmed = query.trim();
+            navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
           }}
         >
           <div className="relative w-full max-w-xl">
@@ -77,7 +78,8 @@ export function Navbar() {
         className="container-pad pb-3 md:hidden"
         onSubmit={(event) => {
           event.preventDefault();
-          if (query.trim()) navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+          const trimmed = query.trim();
+          navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
         }}
       >
         <Input

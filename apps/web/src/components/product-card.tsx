@@ -8,6 +8,7 @@ import { formatMoney } from "../lib/utils";
 import { imageUrl } from "../lib/api";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { ProductLikeButton } from "./product-like-button";
 
 export function ProductCard({ product }: { product: Product }) {
   const add = useCartStore((state) => state.add);
@@ -28,8 +29,8 @@ export function ProductCard({ product }: { product: Product }) {
       transition={{ duration: 0.28, ease: "easeOut" }}
       className="group overflow-hidden rounded-lg border border-white/[0.08] bg-card/95 shadow-[0_18px_44px_rgba(0,0,0,0.22)] transition duration-300 hover:-translate-y-1 hover:border-accent/35 hover:shadow-[0_24px_60px_rgba(0,0,0,0.34)]"
     >
-      <Link to={`/products/${product.slug}`} className="block">
-        <div className="aspect-[4/3] overflow-hidden bg-muted">
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        <Link to={`/products/${product.slug}`} className="block h-full">
           {image ? (
             <img
               src={imageUrl(image.url)}
@@ -40,8 +41,9 @@ export function ProductCard({ product }: { product: Product }) {
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No image</div>
           )}
-        </div>
-      </Link>
+        </Link>
+        <ProductLikeButton product={product} className="absolute right-3 top-3" />
+      </div>
       <div className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap gap-2">
           <Badge className="bg-muted/45 text-foreground">{product.brand.name}</Badge>

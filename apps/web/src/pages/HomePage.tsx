@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { ProductCard } from "../components/product-card";
@@ -37,13 +37,7 @@ export function HomePage() {
                 Pan-India shipping available
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild>
-                <Link to="/search?q=r34">
-                  <Search className="h-4 w-4" />
-                  Search R34
-                </Link>
-              </Button>
+            <div className="flex flex-wrap gap-3 pt-1">
               <Button asChild variant="outline">
                 <Link to="/search">
                   <Sparkles className="h-4 w-4" />
