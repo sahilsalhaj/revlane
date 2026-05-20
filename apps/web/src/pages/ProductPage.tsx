@@ -48,16 +48,16 @@ export function ProductPage() {
         description={product.description}
         image={image?.url}
       />
-      <main className="container-pad space-y-12 py-8">
+      <main className="container-pad space-y-12 py-8 sm:py-10">
         <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
           <section className="space-y-3">
-            <div className="group relative overflow-hidden rounded-lg border border-border bg-card">
+            <div className="group relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
               <img
                 src={image?.url}
                 alt={image?.alt_text ?? product.name}
-                className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.035]"
+                className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.035]"
               />
-              <div className="absolute right-3 top-3 rounded-md bg-background/80 p-2 backdrop-blur">
+              <div className="absolute right-3 top-3 rounded-md border border-white/10 bg-background/80 p-2 backdrop-blur">
                 <ZoomIn className="h-4 w-4" />
               </div>
             </div>
@@ -65,7 +65,7 @@ export function ProductPage() {
               {product.images.map((item, index) => (
                 <button
                   key={item.id}
-                  className="h-20 w-24 shrink-0 overflow-hidden rounded-md border border-border data-[active=true]:border-accent"
+                  className="h-20 w-24 shrink-0 overflow-hidden rounded-md border border-white/[0.08] opacity-75 transition hover:opacity-100 data-[active=true]:border-accent data-[active=true]:opacity-100"
                   data-active={index === activeImage}
                   onClick={() => setActiveImage(index)}
                 >
@@ -77,15 +77,15 @@ export function ProductPage() {
 
           <section className="space-y-6">
             <div className="flex flex-wrap gap-2">
-              <Badge>{product.brand.name}</Badge>
+              <Badge className="bg-muted/45 text-foreground">{product.brand.name}</Badge>
               <Badge>{product.scale.name}</Badge>
               <Badge>{product.condition}</Badge>
             </div>
             <div className="space-y-3">
-              <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{product.name}</h1>
-              <p className="text-muted-foreground">{product.description}</p>
+              <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
+              <p className="leading-7 text-muted-foreground">{product.description}</p>
             </div>
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4">
+            <div className="grid grid-cols-2 gap-4 rounded-lg border border-white/[0.08] bg-card/90 p-4 shadow-soft">
               <div>
                 <p className="text-sm text-muted-foreground">Price</p>
                 <p className="text-2xl font-semibold">{formatMoney(product.price)}</p>
@@ -97,10 +97,6 @@ export function ProductPage() {
               <div>
                 <p className="text-sm text-muted-foreground">Opening parts</p>
                 <p className="font-medium">{product.opening_parts_info ?? "Not specified"}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Tags</p>
-                <p className="font-medium">{product.tags.map((tag) => tag.name).join(", ")}</p>
               </div>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -120,8 +116,8 @@ export function ProductPage() {
 
         {related.length ? (
           <section className="space-y-5">
-            <h2 className="text-2xl font-semibold">Related Products</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="text-2xl font-semibold tracking-tight">Related Products</h2>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((item) => (
                 <ProductCard key={item.id} product={item} />
               ))}

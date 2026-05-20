@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -52,6 +53,7 @@ class ProductUpdate(BaseModel):
 
 class ProductOut(BaseModel):
     id: str
+    created_at: datetime
     name: str
     slug: str
     description: str

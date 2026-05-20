@@ -23,8 +23,11 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    linear-gradient(180deg, rgba(201, 169, 104, 0.08), transparent 420px),
+    radial-gradient(circle at 50% -160px, rgba(201, 169, 104, 0.13), transparent 420px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 360px),
     #08090a;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -47,4 +50,10 @@ img {
 .container-pad {
   width: min(1180px, calc(100% - 32px));
   margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .container-pad {
+    width: min(1180px, calc(100% - 48px));
+  }
 }

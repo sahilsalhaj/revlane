@@ -14,6 +14,7 @@ export type ProductImage = {
 
 export type Product = {
   id: string;
+  created_at: string;
   name: string;
   slug: string;
   description: string;

@@ -1,4 +1,4 @@
-import { Search, ShoppingBag, ShieldCheck, Store } from "lucide-react";
+import { Search, ShoppingBag } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 
@@ -16,10 +16,24 @@ export function Navbar() {
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-      <div className="container-pad flex h-16 items-center gap-3">
-        <Link to="/" className="mr-2 whitespace-nowrap font-display text-lg font-semibold tracking-wide">
-          Diecast Reserve
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-background/90 shadow-[0_10px_35px_rgba(0,0,0,0.22)] backdrop-blur-xl">
+      <div className="container-pad flex h-16 items-center gap-3 sm:h-[72px]">
+        <Link
+          to="/"
+          className="group mr-2 flex min-w-0 items-center gap-3 whitespace-nowrap"
+          aria-label="Diecast Reserve home"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-accent/45 bg-accent/10 text-sm font-semibold text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition group-hover:border-accent group-hover:bg-accent/15">
+            DR
+          </span>
+          <span className="hidden leading-none sm:block">
+            <span className="block font-display text-base font-semibold tracking-wide text-foreground">
+              Diecast Reserve
+            </span>
+            <span className="mt-1 block text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              Collector Market
+            </span>
+          </span>
         </Link>
         <form
           className="hidden min-w-0 flex-1 items-center md:flex"
@@ -31,32 +45,23 @@ export function Navbar() {
           <div className="relative w-full max-w-xl">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              className="pl-9"
+              className="border-white/10 bg-muted/55 pl-9"
               placeholder="Search Skyline R34, Porsche, 1:64"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
         </form>
-        <nav className="ml-auto flex items-center gap-1">
-          <Button asChild variant="ghost" size="sm">
-            <NavLink to="/seller">
-              <Store className="h-4 w-4" />
-              <span className="hidden sm:inline">Seller</span>
-            </NavLink>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <NavLink to="/admin">
-              <ShieldCheck className="h-4 w-4" />
-              <span className="hidden sm:inline">Admin</span>
-            </NavLink>
+        <nav className="ml-auto flex items-center gap-1 sm:gap-2">
+          <Button asChild variant="ghost" size="sm" className="hidden text-muted-foreground hover:text-foreground sm:inline-flex">
+            <NavLink to="/search">Browse</NavLink>
           </Button>
           {user ? (
-            <Button variant="ghost" size="sm" onClick={clearAuth}>
+            <Button variant="ghost" size="sm" onClick={clearAuth} className="text-muted-foreground hover:text-foreground">
               Sign out
             </Button>
           ) : null}
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="border-white/10 bg-muted/35 hover:border-accent/50 hover:bg-muted">
             <Link to="/cart" aria-label="Cart">
               <ShoppingBag className="h-4 w-4" />
               <span>{itemCount}</span>
@@ -72,6 +77,7 @@ export function Navbar() {
         }}
       >
         <Input
+          className="border-white/10 bg-muted/55"
           placeholder="Search diecast models"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

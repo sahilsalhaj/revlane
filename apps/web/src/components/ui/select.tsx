@@ -7,7 +7,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     <select
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-md border border-border bg-[#0c0d10] px-3 text-sm text-foreground outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25",
+        "h-10 w-full rounded-md border border-border bg-[#0c0d10] px-3 text-sm text-foreground outline-none transition duration-200 focus:border-accent focus:ring-2 focus:ring-accent/25",
         className
       )}
       {...props}

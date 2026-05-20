@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const product = {
   id: "p-r34",
+  created_at: "2026-05-20T17:00:00Z",
   name: "MINI GT Nissan Skyline GT-R R34 Bayside Blue",
   slug: "mini-gt-nissan-skyline-r34-bayside-blue",
   description: "Premium Skyline model",
@@ -40,6 +41,8 @@ test("homepage renders core marketplace UI", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Diecast Reserve" })).toBeVisible();
   await expect(page.getByText("Featured Products")).toBeVisible();
+  await expect(page.getByRole("link", { name: /seller/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /admin/i })).toHaveCount(0);
   await expect(page.getByLabel("Cart")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
@@ -47,6 +50,9 @@ test("homepage renders core marketplace UI", async ({ page }) => {
 test("search handles R34 queries", async ({ page }) => {
   await page.goto("/search?q=r-34");
   await expect(page.getByText("MINI GT Nissan Skyline GT-R R34")).toBeVisible();
+  await expect(page.getByRole("combobox").filter({ hasText: "Tag" })).toHaveCount(0);
+  await expect(page.getByPlaceholder("Max price")).toHaveCount(0);
+  await expect(page.getByRole("combobox").filter({ hasText: "Newest" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 

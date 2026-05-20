@@ -5,13 +5,13 @@ import * as React from "react";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition duration-200 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-accent text-accent-foreground hover:bg-[#d7ba7a]",
-        outline: "border border-border bg-transparent text-foreground hover:bg-muted",
-        ghost: "text-foreground hover:bg-muted",
+        default: "bg-accent text-accent-foreground shadow-[0_10px_24px_rgba(201,169,104,0.18)] hover:bg-[#d7ba7a]",
+        outline: "border border-border bg-transparent text-foreground hover:border-accent/50 hover:bg-muted",
+        ghost: "text-foreground hover:bg-muted/80",
         danger: "bg-destructive text-white hover:bg-red-500"
       },
       size: {

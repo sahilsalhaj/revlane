@@ -24,6 +24,7 @@ export const tags: CatalogItem[] = [
 export const products: Product[] = [
   {
     id: "p-r34",
+    created_at: "2026-05-20T17:00:00Z",
     name: "MINI GT Nissan Skyline GT-R R34 Bayside Blue",
     slug: "mini-gt-nissan-skyline-r34-bayside-blue",
     description:
@@ -49,6 +50,7 @@ export const products: Product[] = [
   },
   {
     id: "p-kaido",
+    created_at: "2026-05-19T17:00:00Z",
     name: "Kaido House Datsun 510 Wagon",
     slug: "kaido-house-datsun-510-wagon",
     description: "Premium Kaido House wagon with display packaging, metal base, and collector-grade finish.",
@@ -73,6 +75,7 @@ export const products: Product[] = [
   },
   {
     id: "p-911",
+    created_at: "2026-05-18T17:00:00Z",
     name: "Tarmac Works Porsche 911 GT3 RS",
     slug: "tarmac-works-porsche-911-gt3-rs",
     description: "Track-focused Porsche miniature with race-bred stance and premium boxed presentation.",
@@ -97,6 +100,7 @@ export const products: Product[] = [
   },
   {
     id: "p-lb",
+    created_at: "2026-05-17T17:00:00Z",
     name: "Inno64 Liberty Walk Nissan Silvia S15",
     slug: "inno64-liberty-walk-nissan-silvia-s15",
     description: "Widebody Silvia with display-ready paintwork, low stance, and limited collector run.",
