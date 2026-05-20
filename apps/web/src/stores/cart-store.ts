@@ -5,6 +5,7 @@ import type { Product } from "../lib/types";
 
 type CartState = {
   items: Record<string, { product: Product; quantity: number }>;
+  bump: number;
   add: (product: Product, quantity?: number) => void;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
@@ -15,11 +16,12 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: {},
+      bump: 0,
       add: (product, quantity = 1) =>
         set((state) => {
           const current = state.items[product.id]?.quantity ?? 0;
           const nextQuantity = Math.min(current + quantity, product.quantity_remaining || quantity);
-          return { items: { ...state.items, [product.id]: { product, quantity: nextQuantity } } };
+          return { bump: state.bump + 1, items: { ...state.items, [product.id]: { product, quantity: nextQuantity } } };
         }),
       setQuantity: (productId, quantity) =>
         set((state) => {

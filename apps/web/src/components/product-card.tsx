@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useCartStore } from "../stores/cart-store";
@@ -10,8 +11,15 @@ import { Button } from "./ui/button";
 
 export function ProductCard({ product }: { product: Product }) {
   const add = useCartStore((state) => state.add);
+  const [justAdded, setJustAdded] = useState(false);
   const image = product.images[0];
   const outOfStock = product.quantity_remaining <= 0;
+
+  function addToCart() {
+    add(product);
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 320);
+  }
 
   return (
     <motion.article
@@ -40,7 +48,7 @@ export function ProductCard({ product }: { product: Product }) {
           <Badge>{product.vehicle_brand.name}</Badge>
           <Badge>{product.scale.name}</Badge>
           <Badge className={outOfStock ? "text-destructive" : "text-accent"}>
-            {outOfStock ? "Sold out" : `${product.quantity_remaining} left`}
+            {outOfStock ? "Sold out" : product.quantity_remaining <= 2 ? `Hurry! Only ${product.quantity_remaining} left` : `${product.quantity_remaining} left`}
           </Badge>
         </div>
         <Link to={`/products/${product.slug}`} className="block">
@@ -50,7 +58,7 @@ export function ProductCard({ product }: { product: Product }) {
         </Link>
         <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
           <p className="text-lg font-semibold tracking-tight">{formatMoney(product.price)}</p>
-          <Button size="sm" disabled={outOfStock} onClick={() => add(product)}>
+          <Button size="sm" disabled={outOfStock} className={justAdded ? "cart-added" : ""} onClick={addToCart}>
             Add
           </Button>
         </div>

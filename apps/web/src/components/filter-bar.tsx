@@ -31,7 +31,7 @@ export function FilterBar({ brands, vehicleBrands, scales, filters, onChange }: 
           value={filters.brand}
           onChange={(event) => update("brand", event.target.value)}
         >
-          <option value="">Diecast Brand</option>
+          <option value="">Any Diecast Brand</option>
           {brands.map((brand) => (
             <option key={brand.id} value={brand.slug}>
               {brand.name}
@@ -43,9 +43,9 @@ export function FilterBar({ brands, vehicleBrands, scales, filters, onChange }: 
         <SearchableSelect
           id="filter-vehicle-brand"
           name="filter-vehicle-brand"
-          placeholder="Vehicle Brand"
+          placeholder="Any Vehicle Brand"
           value={filters.vehicle_brand}
-          options={[{ value: "", label: "Vehicle Brand" }, ...vehicleOptions]}
+          options={[{ value: "", label: "Any Vehicle Brand" }, ...vehicleOptions]}
           fallbackValue="other-brand"
           onChange={(value) => update("vehicle_brand", value)}
         />
@@ -58,7 +58,7 @@ export function FilterBar({ brands, vehicleBrands, scales, filters, onChange }: 
           value={filters.scale}
           onChange={(event) => update("scale", event.target.value)}
         >
-          <option value="">Scale</option>
+          <option value="">Any Scale</option>
           {scales.map((scale) => (
             <option key={scale.id} value={scale.slug}>
               {scale.name}
@@ -74,7 +74,7 @@ export function FilterBar({ brands, vehicleBrands, scales, filters, onChange }: 
           value={filters.stock}
           onChange={(event) => update("stock", event.target.value)}
         >
-          <option value="">Stock</option>
+          <option value="">Any Stock</option>
           <option value="true">In stock</option>
           <option value="false">Sold out</option>
         </Select>

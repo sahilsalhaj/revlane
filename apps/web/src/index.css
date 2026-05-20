@@ -47,6 +47,40 @@ img {
   color: #08090a;
 }
 
+.cart-bump {
+  display: inline-block;
+  animation: cart-bump 260ms ease-out;
+}
+
+.cart-added {
+  animation: cart-added 320ms ease-out;
+}
+
+@keyframes cart-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cart-added {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-1px) scale(1.035);
+    box-shadow: 0 0 0 4px rgba(201, 169, 104, 0.16);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
 .container-pad {
   width: min(1180px, calc(100% - 32px));
   margin-inline: auto;

@@ -4,14 +4,15 @@ import { useState } from "react";
 
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { useAuthStore } from "../stores/auth-store";
-import { useCartLines } from "../stores/cart-store";
+import { useCustomerAuthStore } from "../stores/auth-store";
+import { useCartLines, useCartStore } from "../stores/cart-store";
 
 export function Navbar() {
   const [query, setQuery] = useState("");
   const lines = useCartLines();
-  const user = useAuthStore((state) => state.user);
-  const clearAuth = useAuthStore((state) => state.clear);
+  const cartBump = useCartStore((state) => state.bump);
+  const user = useCustomerAuthStore((state) => state.user);
+  const clearAuth = useCustomerAuthStore((state) => state.clear);
   const navigate = useNavigate();
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
 
@@ -67,7 +68,7 @@ export function Navbar() {
           <Button asChild variant="outline" size="sm" className="border-white/10 bg-muted/35 hover:border-accent/50 hover:bg-muted">
             <Link to="/cart" aria-label="Cart">
               <ShoppingBag className="h-4 w-4" />
-              <span>{itemCount}</span>
+              <span key={cartBump} className="cart-bump">{itemCount}</span>
             </Link>
           </Button>
         </nav>

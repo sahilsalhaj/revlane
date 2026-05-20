@@ -89,5 +89,37 @@ test("product detail back button returns to browsing", async ({ page }) => {
 
 test("seller portal routes anonymous users to login", async ({ page }) => {
   await page.goto("/seller");
-  await expect(page.getByRole("heading", { name: "Portal Login" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seller Login" })).toBeVisible();
+});
+
+test("portal auth does not inherit wrong namespace or role", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "revlane-auth-customer",
+      JSON.stringify({
+        state: {
+          token: "customer-token",
+          user: { id: "u1", email: "seller@example.com", full_name: "Seller", role: "seller", seller_status: "approved" }
+        },
+        version: 0
+      })
+    );
+    localStorage.setItem(
+      "revlane-auth-admin",
+      JSON.stringify({
+        state: {
+          token: "wrong-role-token",
+          user: { id: "u2", email: "seller@example.com", full_name: "Seller", role: "seller", seller_status: "approved" }
+        },
+        version: 0
+      })
+    );
+  });
+
+  await page.goto("/seller");
+  await expect(page.getByRole("heading", { name: "Seller Login" })).toBeVisible();
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Admin Login" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin Portal" })).toHaveCount(0);
 });

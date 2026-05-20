@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { FilterBar } from "../components/filter-bar";
@@ -26,6 +26,16 @@ export function SearchPage() {
     stock: "",
     sort: "newest"
   });
+  const brandParam = params.get("brand") ?? "";
+  const vehicleBrandParam = params.get("vehicle_brand") ?? "";
+
+  useEffect(() => {
+    setFilters((current) => ({
+      ...current,
+      brand: brandParam,
+      vehicle_brand: vehicleBrandParam
+    }));
+  }, [brandParam, vehicleBrandParam]);
   const apiFilterParams = useMemo(() => {
     const next = new URLSearchParams();
     next.set("limit", "100");

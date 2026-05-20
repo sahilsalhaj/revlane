@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, PackagePlus, Pencil, Search, Trash2, Upload, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { Seo } from "../components/seo";
 import { SearchableSelect } from "../components/searchable-select";
@@ -10,10 +11,10 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Select } from "../components/ui/select";
-import { api } from "../lib/api";
+import { api, imageUrl } from "../lib/api";
 import type { Product } from "../lib/types";
 import { formatMoney } from "../lib/utils";
-import { useAuthStore } from "../stores/auth-store";
+import { useSellerAuthStore } from "../stores/auth-store";
 
 type ProductDraft = {
   name: string;
@@ -59,11 +60,14 @@ export function SellerPortal() {
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
   const [imageNotice, setImageNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const selectedImagesRef = useRef<SelectedImage[]>([]);
-  const token = useAuthStore((state) => state.token);
+  const token = useSellerAuthStore((state) => state.token);
+  const clearAuth = useSellerAuthStore((state) => state.clear);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const productsQuery = useQuery({
-    queryKey: ["seller-products"],
+    queryKey: ["seller-products", token],
     queryFn: () => api.sellerProducts(token!),
     enabled: Boolean(token)
   });
@@ -105,6 +109,7 @@ export function SellerPortal() {
       );
     },
     onSuccess: () => {
+      setIsFormOpen(false);
       setDraft(emptyDraft);
       clearSelectedImages();
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
@@ -113,9 +118,18 @@ export function SellerPortal() {
     }
   });
   const updateProduct = useMutation({
-    mutationFn: () => api.updateSellerProduct(token!, editingId!, payloadFromDraft()),
+    mutationFn: async () => {
+      const product = await api.updateSellerProduct(token!, editingId!, payloadFromDraft());
+      if (selectedImages.length === 0) return product;
+      return api.uploadSellerProductImages(
+        token!,
+        product.id,
+        selectedImages.map((image) => image.file)
+      );
+    },
     onSuccess: () => {
       setEditingId(null);
+      setIsFormOpen(false);
       setDraft(emptyDraft);
       clearSelectedImages();
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
@@ -160,6 +174,24 @@ export function SellerPortal() {
   const canSave = Boolean(draft.name && draft.brand_id && draft.vehicle_brand_id && draft.scale_id && draft.price);
   const vehicleBrandOptions = (vehicleBrandsQuery.data ?? []).map((brand) => ({ value: brand.id, label: brand.name }));
   const otherVehicleBrandId = (vehicleBrandsQuery.data ?? []).find((brand) => brand.slug === "other-brand")?.id;
+  const editingProduct = products.find((product) => product.id === editingId);
+
+  useEffect(() => {
+    if (!isFormOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setEditingId(null);
+        setIsFormOpen(false);
+        setDraft(emptyDraft);
+        selectedImagesRef.current.forEach((image) => URL.revokeObjectURL(image.previewUrl));
+        selectedImagesRef.current = [];
+        setSelectedImages([]);
+        setImageNotice(null);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isFormOpen]);
 
   function clearSelectedImages() {
     selectedImagesRef.current.forEach((image) => URL.revokeObjectURL(image.previewUrl));
@@ -171,7 +203,7 @@ export function SellerPortal() {
   function handleImageSelection(files: FileList | null) {
     const incoming = Array.from(files ?? []);
     if (!incoming.length) return;
-    const remainingSlots = 5 - selectedImages.length;
+    const remainingSlots = 5 - (editingProduct?.images.length ?? 0) - selectedImages.length;
     if (remainingSlots <= 0) {
       setImageNotice("Image limit reached.");
       return;
@@ -200,7 +232,21 @@ export function SellerPortal() {
     setEditingId(null);
     setDraft(emptyDraft);
     clearSelectedImages();
-    document.getElementById("seller-product-form")?.scrollIntoView({ behavior: "smooth" });
+    setIsFormOpen(true);
+  }
+
+  function openEditor(product: Product) {
+    setEditingId(product.id);
+    setDraft(draftFromProduct(product));
+    clearSelectedImages();
+    setIsFormOpen(true);
+  }
+
+  function closeEditor() {
+    setEditingId(null);
+    setIsFormOpen(false);
+    setDraft(emptyDraft);
+    clearSelectedImages();
   }
 
   return (
@@ -221,6 +267,15 @@ export function SellerPortal() {
             <PackagePlus className="h-4 w-4" />
             New Product
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              clearAuth();
+              navigate("/login?role=seller", { replace: true });
+            }}
+          >
+            Sign out
+          </Button>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
@@ -235,7 +290,7 @@ export function SellerPortal() {
           />
         </div>
 
-        <section className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="min-w-0">
           <Card className="min-w-0 border-white/[0.08] bg-[#111318] shadow-soft">
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -255,132 +310,83 @@ export function SellerPortal() {
               </div>
             </CardHeader>
             <CardContent className="min-w-0">
-              <div className="space-y-3 md:hidden">
-                {filtered.map((product) => (
-                  <div key={product.id} className="rounded-md border border-border bg-[#0c0d10]/70 p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{product.name}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {product.brand.name} / {product.vehicle_brand.name} / {product.scale.name}
-                        </p>
-                      </div>
-                      <Badge>{product.quantity_remaining}</Badge>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between text-sm">
-                      <span>{formatMoney(product.price)}</span>
-                      <span className="text-muted-foreground">{product.images.length}/5 images</span>
-                    </div>
-                    <div className="mt-3 flex justify-end gap-1">
-                      <ProductImageUploadButton
-                        idPrefix="mobile"
-                        product={product}
-                        disabled={product.images.length >= 5 || uploadImages.isPending}
-                        onUpload={(files) => {
-                          const remainingSlots = Math.max(0, 5 - product.images.length);
-                          if (files.length && remainingSlots) {
-                            uploadImages.mutate({ productId: product.id, files: files.slice(0, remainingSlots) });
-                          }
-                        }}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setEditingId(product.id);
-                          setDraft(draftFromProduct(product));
-                          clearSelectedImages();
-                          document.getElementById("seller-product-form")?.scrollIntoView({ behavior: "smooth" });
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => deleteProduct.mutate(product.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="hidden w-full overflow-x-auto md:block">
-                <table className="w-full min-w-[820px] text-sm">
-                  <thead className="text-left text-muted-foreground">
-                    <tr>
-                      <th className="py-3">Product</th>
-                      <th>Diecast Brand</th>
-                      <th>Vehicle Brand</th>
-                      <th>Scale</th>
-                      <th>Stock</th>
-                      <th>Images</th>
-                      <th>Price</th>
-                      <th className="text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((product) => (
-                      <tr key={product.id} className="border-t border-border">
-                        <td className="max-w-72 truncate py-4 font-medium">{product.name}</td>
-                        <td>{product.brand.name}</td>
-                        <td>{product.vehicle_brand.name}</td>
-                        <td>{product.scale.name}</td>
-                        <td><Badge>{product.quantity_remaining}</Badge></td>
-                        <td>{product.images.length}/5</td>
-                        <td>{formatMoney(product.price)}</td>
-                        <td className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <ProductImageUploadButton
-                              idPrefix="table"
-                              product={product}
-                              disabled={product.images.length >= 5 || uploadImages.isPending}
-                              onUpload={(files) => {
-                                const remainingSlots = Math.max(0, 5 - product.images.length);
-                                if (files.length && remainingSlots) {
-                                  uploadImages.mutate({ productId: product.id, files: files.slice(0, remainingSlots) });
-                                }
-                              }}
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {filtered.map((product) => {
+                  const lowStock = product.quantity_remaining <= 2;
+                  return (
+                    <article
+                      key={product.id}
+                      className="group min-w-0 rounded-lg border border-white/[0.08] bg-[#0c0d10]/75 p-3 transition duration-200 hover:-translate-y-0.5 hover:border-accent/35 hover:bg-[#111318]"
+                    >
+                      <div className="flex gap-3">
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                          {product.images[0] ? (
+                            <img
+                              src={imageUrl(product.images[0].url)}
+                              alt={product.images[0].alt_text}
+                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                             />
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                setEditingId(product.id);
-                                setDraft(draftFromProduct(product));
-                                clearSelectedImages();
-                                document.getElementById("seller-product-form")?.scrollIntoView({ behavior: "smooth" });
-                              }}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => deleteProduct.mutate(product.id)}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                          ) : (
+                            <div className="grid h-full place-items-center text-[11px] text-muted-foreground">No image</div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="line-clamp-2 text-sm font-semibold leading-5">{product.name}</h3>
+                            {lowStock ? <Badge className="shrink-0 text-accent">Low</Badge> : null}
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                          <p className="mt-1 truncate text-xs text-muted-foreground">
+                            {product.brand.name} / {product.vehicle_brand.name} / {product.scale.name}
+                          </p>
+                          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                            <Badge>{product.quantity_remaining} stock</Badge>
+                            <Badge>{formatMoney(product.price)}</Badge>
+                            <span className="text-muted-foreground">{product.images.length}/5 images</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex justify-end gap-1 border-t border-white/[0.08] pt-3">
+                        <ProductImageUploadButton
+                          idPrefix="card"
+                          product={product}
+                          disabled={product.images.length >= 5 || uploadImages.isPending}
+                          onUpload={(files) => {
+                            const remainingSlots = Math.max(0, 5 - product.images.length);
+                            if (files.length && remainingSlots) {
+                              uploadImages.mutate({ productId: product.id, files: files.slice(0, remainingSlots) });
+                            }
+                          }}
+                        />
+                        <Button variant="ghost" size="icon" onClick={() => openEditor(product)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => deleteProduct.mutate(product.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
 
-          <Card id="seller-product-form" className="min-w-0 border-white/[0.08] bg-[#111318] shadow-soft">
+          {isFormOpen ? (
+          <div
+            className="fixed inset-0 z-50 overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeEditor();
+            }}
+          >
+          <Card id="seller-product-form" className="mx-auto min-w-0 max-w-xl border-white/[0.08] bg-[#111318] shadow-[0_24px_80px_rgba(0,0,0,0.5)]">
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <CardTitle>{editingId ? "Edit Product" : "Add Product"}</CardTitle>
-                {editingId ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      setEditingId(null);
-                      setDraft(emptyDraft);
-                      clearSelectedImages();
-                    }}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                ) : null}
+                <Button variant="ghost" size="icon" onClick={closeEditor}>
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -484,56 +490,65 @@ export function SellerPortal() {
                   </FormField>
                 </div>
 
-                {!editingId ? (
-                  <div className="rounded-md border border-white/[0.08] bg-[#0c0d10]/70 p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium">Product images</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{selectedImages.length}/5 images selected</p>
-                      </div>
-                      <label
-                        htmlFor="new-product-images"
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-xs font-medium transition hover:border-accent/50 hover:bg-muted"
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        Choose
-                      </label>
-                      <input
-                        id="new-product-images"
-                        name="rl-product-images"
-                        className="sr-only"
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        multiple
-                        autoComplete="off"
-                        disabled={selectedImages.length >= 5 || createProduct.isPending}
-                        onChange={(event) => {
-                          handleImageSelection(event.target.files);
-                          event.currentTarget.value = "";
-                        }}
-                      />
+                <div className="rounded-md border border-white/[0.08] bg-[#0c0d10]/70 p-3">
+                  {editingProduct?.images.length ? (
+                    <div className="mb-3 grid grid-cols-5 gap-2">
+                      {editingProduct.images.slice(0, 5).map((image) => (
+                        <div key={image.id} className="aspect-square overflow-hidden rounded-md border border-border bg-muted">
+                          <img src={imageUrl(image.url)} alt={image.alt_text} className="h-full w-full object-cover" />
+                        </div>
+                      ))}
                     </div>
-                    {selectedImages.length ? (
-                      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                        {selectedImages.map((image) => (
-                          <div key={image.id} className="group relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
-                            <img src={image.previewUrl} alt={image.file.name} className="h-full w-full object-cover" />
-                            <button
-                              type="button"
-                              aria-label={`Remove ${image.file.name}`}
-                              className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-md bg-black/70 text-white opacity-100 transition hover:bg-black sm:opacity-0 sm:group-hover:opacity-100"
-                              onClick={() => removeSelectedImage(image.id)}
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                    <p className="mt-2 text-xs text-muted-foreground">JPG, PNG, or WebP. Maximum 5MB each.</p>
-                    {imageNotice ? <p className="mt-2 text-xs text-accent">{imageNotice}</p> : null}
+                  ) : null}
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">Product images</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {editingProduct ? `${editingProduct.images.length + selectedImages.length}/5 images` : `${selectedImages.length}/5 images selected`}
+                      </p>
+                    </div>
+                    <label
+                      htmlFor="new-product-images"
+                      className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-xs font-medium transition hover:border-accent/50 hover:bg-muted"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      Choose
+                    </label>
+                    <input
+                      id="new-product-images"
+                      name="rl-product-images"
+                      className="sr-only"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      autoComplete="off"
+                      disabled={(editingProduct?.images.length ?? 0) + selectedImages.length >= 5 || createProduct.isPending || updateProduct.isPending}
+                      onChange={(event) => {
+                        handleImageSelection(event.target.files);
+                        event.currentTarget.value = "";
+                      }}
+                    />
                   </div>
-                ) : null}
+                  {selectedImages.length ? (
+                    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                      {selectedImages.map((image) => (
+                        <div key={image.id} className="group relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
+                          <img src={image.previewUrl} alt={image.file.name} className="h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            aria-label={`Remove ${image.file.name}`}
+                            className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-md bg-black/70 text-white opacity-100 transition hover:bg-black sm:opacity-0 sm:group-hover:opacity-100"
+                            onClick={() => removeSelectedImage(image.id)}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="mt-2 text-xs text-muted-foreground">JPG, PNG, or WebP. Maximum 5MB each.</p>
+                  {imageNotice ? <p className="mt-2 text-xs text-accent">{imageNotice}</p> : null}
+                </div>
 
                 {saveError ? (
                   <p className="text-sm text-destructive">Product could not be saved. Check required fields and image formats.</p>
@@ -551,6 +566,8 @@ export function SellerPortal() {
               ) : null}
             </CardContent>
           </Card>
+          </div>
+          ) : null}
         </section>
         </div>
       </main>

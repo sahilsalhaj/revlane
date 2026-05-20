@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Input } from "../components/ui/input";
 import { api, ApiError } from "../lib/api";
 import type { User } from "../lib/types";
-import { useAuthStore } from "../stores/auth-store";
+import { useAdminAuthStore, useCustomerAuthStore, useSellerAuthStore } from "../stores/auth-store";
 
 function portalPathFor(user: User | null) {
   if (user?.role === "admin") return "/admin";
@@ -20,12 +20,21 @@ function portalPathFor(user: User | null) {
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const token = useAuthStore((state) => state.token);
-  const user = useAuthStore((state) => state.user);
-  const setSession = useAuthStore((state) => state.setSession);
+  const customerToken = useCustomerAuthStore((state) => state.token);
+  const customerUser = useCustomerAuthStore((state) => state.user);
+  const sellerToken = useSellerAuthStore((state) => state.token);
+  const sellerUser = useSellerAuthStore((state) => state.user);
+  const adminToken = useAdminAuthStore((state) => state.token);
+  const adminUser = useAdminAuthStore((state) => state.user);
+  const setCustomerSession = useCustomerAuthStore((state) => state.setSession);
+  const setSellerSession = useSellerAuthStore((state) => state.setSession);
+  const setAdminSession = useAdminAuthStore((state) => state.setSession);
   const navigate = useNavigate();
   const location = useLocation();
-  const next = new URLSearchParams(location.search).get("next") ?? "/";
+  const params = new URLSearchParams(location.search);
+  const requestedRole = params.get("role") as User["role"] | null;
+  const next = params.get("next") ?? "/";
+  const expectedRole = requestedRole === "seller" || requestedRole === "admin" ? requestedRole : null;
   const login = useMutation({
     mutationFn: async () => {
       const auth = await api.login(email, password);
@@ -33,13 +42,17 @@ export function LoginPage() {
       return { token: auth.access_token, user };
     },
     onSuccess: (session) => {
-      setSession(session.token, session.user);
+      if (session.user.role === "admin") setAdminSession(session.token, session.user);
+      else if (session.user.role === "seller") setSellerSession(session.token, session.user);
+      else setCustomerSession(session.token, session.user);
       const rolePath = portalPathFor(session.user);
       navigate(next === rolePath ? next : rolePath, { replace: true });
     }
   });
 
-  if (token) return <Navigate to={portalPathFor(user)} replace />;
+  if (expectedRole === "seller" && sellerToken && sellerUser?.role === "seller") return <Navigate to="/seller" replace />;
+  if (expectedRole === "admin" && adminToken && adminUser?.role === "admin") return <Navigate to="/admin" replace />;
+  if (!expectedRole && customerToken) return <Navigate to={portalPathFor(customerUser)} replace />;
 
   const message =
     login.error instanceof ApiError && login.error.status === 401
@@ -47,6 +60,7 @@ export function LoginPage() {
       : login.error
         ? "Login failed. Check the API server and try again."
         : null;
+  const title = expectedRole === "admin" ? "Admin Login" : expectedRole === "seller" ? "Seller Login" : "Portal Login";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -59,8 +73,10 @@ export function LoginPage() {
       <main className="container-pad flex min-h-[calc(100vh-64px)] items-center justify-center py-8">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle className="text-2xl">Portal Login</CardTitle>
-            <p className="text-sm text-muted-foreground">Use your seller or admin account.</p>
+            <CardTitle className="text-2xl">{title}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {expectedRole ? `Use your ${expectedRole} account.` : "Use your seller or admin account."}
+            </p>
           </CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={submit}>

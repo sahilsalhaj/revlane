@@ -11,6 +11,7 @@ export function CartPage() {
   const lines = useCartLines();
   const setQuantity = useCartStore((state) => state.setQuantity);
   const remove = useCartStore((state) => state.remove);
+  const clear = useCartStore((state) => state.clear);
   const subtotal = lines.reduce((sum, line) => sum + Number(line.product.price) * line.quantity, 0);
   const checkout = useMutation({
     mutationFn: () =>
@@ -23,6 +24,7 @@ export function CartPage() {
         }))
       ),
     onSuccess: (data) => {
+      clear();
       window.open(data.url, "_blank", "noopener,noreferrer");
     }
   });

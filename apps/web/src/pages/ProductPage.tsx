@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ZoomIn } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -18,6 +18,7 @@ export function ProductPage() {
   const location = useLocation();
   const add = useCartStore((state) => state.add);
   const [activeImage, setActiveImage] = useState(0);
+  const [justAdded, setJustAdded] = useState(false);
   const productQuery = useQuery({ queryKey: ["product", slug], queryFn: () => api.product(slug) });
   const productsQuery = useQuery({ queryKey: ["products"], queryFn: () => api.products() });
   const product = productQuery.data;
@@ -49,6 +50,11 @@ export function ProductPage() {
     }
     navigate("/search");
   };
+  const handleAddToCart = () => {
+    add(product);
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 320);
+  };
 
   return (
     <>
@@ -74,9 +80,6 @@ export function ProductPage() {
                 alt={image?.alt_text ?? product.name}
                 className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.035]"
               />
-              <div className="absolute right-3 top-3 rounded-md border border-white/10 bg-background/80 p-2 backdrop-blur">
-                <ZoomIn className="h-4 w-4" />
-              </div>
             </div>
             <div className="flex gap-3 overflow-x-auto">
               {product.images.map((item, index) => (
@@ -110,7 +113,11 @@ export function ProductPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Stock</p>
-                <p className="text-2xl font-semibold">{product.quantity_remaining} left</p>
+                <p className="text-2xl font-semibold">
+                  {product.quantity_remaining <= 2 && product.quantity_remaining > 0
+                    ? `Hurry! Only ${product.quantity_remaining} left`
+                    : `${product.quantity_remaining} left`}
+                </p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Opening parts</p>
@@ -119,9 +126,9 @@ export function ProductPage() {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button
-                className="flex-1"
                 disabled={product.quantity_remaining <= 0}
-                onClick={() => add(product)}
+                onClick={handleAddToCart}
+                className={justAdded ? "flex-1 cart-added" : "flex-1"}
               >
                 Add to Cart
               </Button>
