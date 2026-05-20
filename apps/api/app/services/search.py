@@ -74,6 +74,7 @@ class SearchDocument:
     tags: list[str]
     price: Decimal
     quantity_remaining: int
+    vehicle_brand: str = ""
     slug: str = ""
     description: str = ""
     seller_internal_tag: str | None = None
@@ -87,8 +88,9 @@ def build_search_document_text(
     scale: str,
     tags: list[str],
     seller_internal_tag: str | None,
+    vehicle_brand: str = "",
 ) -> str:
-    raw = " ".join([name, slug, description, brand, scale, " ".join(tags), seller_internal_tag or ""])
+    raw = " ".join([name, slug, description, brand, vehicle_brand, scale, " ".join(tags), seller_internal_tag or ""])
     tokens = tokenize(raw)
     return " ".join(dedupe([raw.lower(), normalize_query(raw), *tokens]))
 
@@ -103,6 +105,7 @@ def score_document(query: str, doc: SearchDocument) -> float:
         "slug": doc.slug,
         "description": doc.description,
         "brand": doc.brand,
+        "vehicle_brand": doc.vehicle_brand,
         "scale": doc.scale,
         "tags": " ".join(doc.tags),
         "seller_internal_tag": doc.seller_internal_tag or "",
@@ -115,6 +118,8 @@ def score_document(query: str, doc: SearchDocument) -> float:
         score += 260
     if normalized_query == normalize_query(doc.brand):
         score += 180
+    if normalized_query == normalize_query(doc.vehicle_brand):
+        score += 170
     if normalized_query in [normalize_query(tag) for tag in doc.tags]:
         score += 150
     if normalize_query(doc.name).startswith(normalized_query):
@@ -127,6 +132,7 @@ def score_document(query: str, doc: SearchDocument) -> float:
         "name": 34,
         "slug": 22,
         "brand": 30,
+        "vehicle_brand": 29,
         "scale": 12,
         "tags": 28,
         "description": 8,

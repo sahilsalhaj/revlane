@@ -37,6 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap gap-2">
           <Badge className="bg-muted/45 text-foreground">{product.brand.name}</Badge>
+          <Badge>{product.vehicle_brand.name}</Badge>
           <Badge>{product.scale.name}</Badge>
           <Badge className={outOfStock ? "text-destructive" : "text-accent"}>
             {outOfStock ? "Sold out" : `${product.quantity_remaining} left`}

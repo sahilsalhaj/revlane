@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import require_admin
 from app.db.session import get_db
-from app.models.catalog import Brand, Scale, Tag
+from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product
 from app.models.settings import SiteSetting
 from app.models.user import User
@@ -16,7 +16,7 @@ from app.schemas.product import ProductOut
 from app.services.whatsapp import DEFAULT_TEMPLATE
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
-CatalogModel = TypeVar("CatalogModel", Brand, Scale, Tag)
+CatalogModel = TypeVar("CatalogModel", Brand, Scale, Tag, VehicleBrand)
 
 
 def get_or_404(db: Session, model: type[CatalogModel], item_id: str) -> CatalogModel:
@@ -76,6 +76,7 @@ def products(db: Session = Depends(get_db)) -> list[Product]:
             select(Product)
             .options(
                 selectinload(Product.brand),
+                selectinload(Product.vehicle_brand),
                 selectinload(Product.scale),
                 selectinload(Product.tags),
                 selectinload(Product.images),
@@ -98,6 +99,21 @@ def update_brand(item_id: str, payload: CatalogItemUpdate, db: Session = Depends
 @router.delete("/brands/{item_id}", status_code=204)
 def delete_brand(item_id: str, db: Session = Depends(get_db)) -> None:
     delete_catalog_item(db, Brand, item_id)
+
+
+@router.post("/vehicle-brands", response_model=CatalogItemOut, status_code=201)
+def create_vehicle_brand(payload: CatalogItemCreate, db: Session = Depends(get_db)) -> VehicleBrand:
+    return create_catalog_item(db, VehicleBrand, payload)
+
+
+@router.patch("/vehicle-brands/{item_id}", response_model=CatalogItemOut)
+def update_vehicle_brand(item_id: str, payload: CatalogItemUpdate, db: Session = Depends(get_db)) -> VehicleBrand:
+    return update_catalog_item(db, VehicleBrand, item_id, payload)
+
+
+@router.delete("/vehicle-brands/{item_id}", status_code=204)
+def delete_vehicle_brand(item_id: str, db: Session = Depends(get_db)) -> None:
+    delete_catalog_item(db, VehicleBrand, item_id)
 
 
 @router.post("/scales", response_model=CatalogItemOut, status_code=201)

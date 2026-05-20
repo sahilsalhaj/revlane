@@ -10,6 +10,7 @@ import { api } from "../lib/api";
 
 type SearchFilters = {
   brand: string;
+  vehicle_brand: string;
   scale: string;
   stock: string;
   sort: "newest" | "price-asc" | "price-desc";
@@ -20,20 +21,32 @@ export function SearchPage() {
   const query = params.get("q") ?? "";
   const [filters, setFilters] = useState<SearchFilters>({
     brand: params.get("brand") ?? "",
+    vehicle_brand: params.get("vehicle_brand") ?? "",
     scale: "",
     stock: "",
     sort: "newest"
   });
+  const apiFilterParams = useMemo(() => {
+    const next = new URLSearchParams();
+    next.set("limit", "100");
+    if (filters.brand) next.set("brand", filters.brand);
+    if (filters.vehicle_brand) next.set("vehicle_brand", filters.vehicle_brand);
+    if (filters.scale) next.set("scale", filters.scale);
+    if (filters.stock) next.set("in_stock", filters.stock);
+    return next.toString();
+  }, [filters.brand, filters.scale, filters.stock, filters.vehicle_brand]);
   const productQuery = useQuery({
-    queryKey: ["search", query],
-    queryFn: () => (query ? api.search(query) : api.products())
+    queryKey: ["search", query, apiFilterParams],
+    queryFn: () => (query ? api.search(query, `&${apiFilterParams}`) : api.products(`?${apiFilterParams}`))
   });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
+  const vehicleBrandsQuery = useQuery({ queryKey: ["vehicle-brands"], queryFn: api.vehicleBrands });
   const scalesQuery = useQuery({ queryKey: ["scales"], queryFn: api.scales });
 
   const filteredProducts = useMemo(() => {
     const visibleProducts = (productQuery.data?.items ?? []).filter((product) => {
       if (filters.brand && product.brand.slug !== filters.brand) return false;
+      if (filters.vehicle_brand && product.vehicle_brand.slug !== filters.vehicle_brand) return false;
       if (filters.scale && product.scale.slug !== filters.scale) return false;
       if (filters.stock === "true" && product.quantity_remaining <= 0) return false;
       if (filters.stock === "false" && product.quantity_remaining > 0) return false;
@@ -62,13 +75,14 @@ export function SearchPage() {
               {query ? `Search: ${query}` : "All Products"}
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-              Browse verified collector listings with precise brand, scale, stock, and price ordering.
+              Browse verified collector listings with separate diecast and vehicle brand filters.
             </p>
           </div>
           <p className="text-sm text-muted-foreground">{filteredProducts.length} listings</p>
         </div>
         <FilterBar
           brands={brandsQuery.data ?? []}
+          vehicleBrands={vehicleBrandsQuery.data ?? []}
           scales={scalesQuery.data ?? []}
           filters={filters}
           onChange={setFilters}

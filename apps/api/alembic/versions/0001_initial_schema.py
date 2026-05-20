@@ -52,6 +52,20 @@ def upgrade() -> None:
     op.create_index(op.f("ix_brands_slug"), "brands", ["slug"], unique=True)
 
     op.create_table(
+        "vehicle_brands",
+        sa.Column("name", sa.String(length=120), nullable=False),
+        sa.Column("slug", sa.String(length=140), nullable=False),
+        sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column("id", sa.String(length=32), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("name"),
+        sa.UniqueConstraint("slug"),
+    )
+    op.create_index(op.f("ix_vehicle_brands_slug"), "vehicle_brands", ["slug"], unique=True)
+
+    op.create_table(
         "scales",
         sa.Column("name", sa.String(length=40), nullable=False),
         sa.Column("slug", sa.String(length=60), nullable=False),
@@ -108,6 +122,7 @@ def upgrade() -> None:
         "products",
         sa.Column("seller_id", sa.String(length=32), nullable=False),
         sa.Column("brand_id", sa.String(length=32), nullable=False),
+        sa.Column("vehicle_brand_id", sa.String(length=32), nullable=False),
         sa.Column("scale_id", sa.String(length=32), nullable=False),
         sa.Column("name", sa.String(length=180), nullable=False),
         sa.Column("slug", sa.String(length=220), nullable=False),
@@ -125,6 +140,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["brand_id"], ["brands.id"]),
         sa.ForeignKeyConstraint(["scale_id"], ["scales.id"]),
         sa.ForeignKeyConstraint(["seller_id"], ["users.id"]),
+        sa.ForeignKeyConstraint(["vehicle_brand_id"], ["vehicle_brands.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("seller_id", "slug", name="uq_product_seller_slug"),
         sa.UniqueConstraint("slug"),
@@ -133,6 +149,7 @@ def upgrade() -> None:
     op.create_index(op.f("ix_products_scale_id"), "products", ["scale_id"], unique=False)
     op.create_index(op.f("ix_products_seller_id"), "products", ["seller_id"], unique=False)
     op.create_index(op.f("ix_products_slug"), "products", ["slug"], unique=True)
+    op.create_index(op.f("ix_products_vehicle_brand_id"), "products", ["vehicle_brand_id"], unique=False)
 
     op.create_table(
         "product_images",
@@ -165,6 +182,7 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_products_slug"), table_name="products")
     op.drop_index(op.f("ix_products_seller_id"), table_name="products")
     op.drop_index(op.f("ix_products_scale_id"), table_name="products")
+    op.drop_index(op.f("ix_products_vehicle_brand_id"), table_name="products")
     op.drop_index(op.f("ix_products_brand_id"), table_name="products")
     op.drop_table("products")
     op.drop_table("seller_profiles")
@@ -174,6 +192,8 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_scales_slug"), table_name="scales")
     op.drop_table("scales")
     op.drop_index(op.f("ix_brands_slug"), table_name="brands")
+    op.drop_index(op.f("ix_vehicle_brands_slug"), table_name="vehicle_brands")
+    op.drop_table("vehicle_brands")
     op.drop_table("brands")
     op.drop_index(op.f("ix_users_email"), table_name="users")
     op.drop_table("users")

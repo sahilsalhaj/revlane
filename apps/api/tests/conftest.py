@@ -10,7 +10,7 @@ from app.core.security import create_access_token, hash_password
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
-from app.models.catalog import Brand, Scale, Tag
+from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product, ProductImage
 from app.models.user import User
 from app.services.search import build_search_document_text
@@ -46,6 +46,8 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
 def seeded_marketplace(db_session: Session) -> dict[str, object]:
     brand = Brand(name="MINI GT", slug="mini-gt")
     other_brand = Brand(name="Kaido House", slug="kaido-house")
+    vehicle_brand = VehicleBrand(name="Nissan", slug="nissan")
+    other_vehicle_brand = VehicleBrand(name="Datsun", slug="datsun")
     scale = Scale(name="1:64", slug="1-64")
     tag_r34 = Tag(name="R34", slug="r34")
     tag_jdm = Tag(name="JDM", slug="jdm")
@@ -70,12 +72,24 @@ def seeded_marketplace(db_session: Session) -> dict[str, object]:
         role="seller",
         seller_status="approved",
     )
-    db_session.add_all([brand, other_brand, scale, tag_r34, tag_jdm, admin, seller, other_seller])
+    db_session.add_all([
+        brand,
+        other_brand,
+        vehicle_brand,
+        other_vehicle_brand,
+        scale,
+        tag_r34,
+        tag_jdm,
+        admin,
+        seller,
+        other_seller,
+    ])
     db_session.flush()
 
     product = Product(
         seller_id=seller.id,
         brand_id=brand.id,
+        vehicle_brand_id=vehicle_brand.id,
         scale_id=scale.id,
         name="MINI GT Nissan Skyline GT-R R34",
         slug="mini-gt-nissan-skyline-gt-r-r34",
@@ -96,10 +110,12 @@ def seeded_marketplace(db_session: Session) -> dict[str, object]:
         scale.name,
         [tag_r34.name, tag_jdm.name],
         product.seller_internal_tag,
+        vehicle_brand=vehicle_brand.name,
     )
     other_product = Product(
         seller_id=other_seller.id,
         brand_id=other_brand.id,
+        vehicle_brand_id=other_vehicle_brand.id,
         scale_id=scale.id,
         name="Kaido House Datsun 510 Wagon",
         slug="kaido-house-datsun-510-wagon",
@@ -120,6 +136,7 @@ def seeded_marketplace(db_session: Session) -> dict[str, object]:
         scale.name,
         [tag_jdm.name],
         other_product.seller_internal_tag,
+        vehicle_brand=other_vehicle_brand.name,
     )
     db_session.add_all([product, other_product])
     db_session.commit()
@@ -129,6 +146,7 @@ def seeded_marketplace(db_session: Session) -> dict[str, object]:
         "seller": seller,
         "other_seller": other_seller,
         "brand": brand,
+        "vehicle_brand": vehicle_brand,
         "scale": scale,
         "product": product,
         "other_product": other_product,

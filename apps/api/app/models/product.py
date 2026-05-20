@@ -23,6 +23,7 @@ class Product(IdMixin, TimestampMixin, Base):
 
     seller_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
     brand_id: Mapped[str] = mapped_column(ForeignKey("brands.id"), index=True, nullable=False)
+    vehicle_brand_id: Mapped[str] = mapped_column(ForeignKey("vehicle_brands.id"), index=True, nullable=False)
     scale_id: Mapped[str] = mapped_column(ForeignKey("scales.id"), index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(180), nullable=False)
     slug: Mapped[str] = mapped_column(String(220), unique=True, index=True, nullable=False)
@@ -38,6 +39,7 @@ class Product(IdMixin, TimestampMixin, Base):
 
     seller = relationship("User", back_populates="products")
     brand = relationship("Brand", back_populates="products")
+    vehicle_brand = relationship("VehicleBrand", back_populates="products")
     scale = relationship("Scale", back_populates="products")
     images = relationship(
         "ProductImage", back_populates="product", cascade="all, delete-orphan", order_by="ProductImage.sort_order"

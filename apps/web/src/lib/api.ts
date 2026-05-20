@@ -51,8 +51,10 @@ export const api = {
   me: (token: string) => request<User>("/auth/me", { token }),
   products: (query = "") => request<ProductListResponse>(`/products${query}`),
   product: (slug: string) => request<Product>(`/products/${slug}`),
-  search: (query: string) => request<ProductListResponse>(`/search?q=${encodeURIComponent(query)}`),
+  search: (query: string, filters = "") =>
+    request<ProductListResponse>(`/search?q=${encodeURIComponent(query)}${filters}`),
   brands: () => request<CatalogItem[]>("/catalog/brands"),
+  vehicleBrands: () => request<CatalogItem[]>("/catalog/vehicle-brands"),
   scales: () => request<CatalogItem[]>("/catalog/scales"),
   tags: () => request<CatalogItem[]>("/catalog/tags"),
   whatsapp: (items: { product_id: string; name: string; quantity: number; price: number }[]) =>

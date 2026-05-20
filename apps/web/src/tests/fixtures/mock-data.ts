@@ -14,6 +14,12 @@ export const scales: CatalogItem[] = [
   { id: "scale-118", name: "1:18", slug: "1-18", is_active: true }
 ];
 
+export const vehicleBrands: CatalogItem[] = [
+  { id: "vehicle-nissan", name: "Nissan", slug: "nissan", is_active: true },
+  { id: "vehicle-datsun", name: "Datsun", slug: "datsun", is_active: true },
+  { id: "vehicle-porsche", name: "Porsche", slug: "porsche", is_active: true }
+];
+
 export const tags: CatalogItem[] = [
   { id: "tag-jdm", name: "JDM", slug: "jdm", is_active: true },
   { id: "tag-r34", name: "R34", slug: "r34", is_active: true },
@@ -37,6 +43,7 @@ export const products: Product[] = [
     is_featured: true,
     is_active: true,
     brand: brands[0],
+    vehicle_brand: vehicleBrands[0],
     scale: scales[0],
     tags: [tags[0], tags[1], tags[3]],
     images: [
@@ -62,6 +69,7 @@ export const products: Product[] = [
     is_featured: true,
     is_active: true,
     brand: brands[4],
+    vehicle_brand: vehicleBrands[1],
     scale: scales[0],
     tags: [tags[0], tags[3]],
     images: [
@@ -87,6 +95,7 @@ export const products: Product[] = [
     is_featured: true,
     is_active: true,
     brand: brands[1],
+    vehicle_brand: vehicleBrands[2],
     scale: scales[0],
     tags: [tags[2], tags[3]],
     images: [
@@ -112,6 +121,7 @@ export const products: Product[] = [
     is_featured: false,
     is_active: true,
     brand: brands[2],
+    vehicle_brand: vehicleBrands[0],
     scale: scales[0],
     tags: [tags[0], tags[3]],
     images: [

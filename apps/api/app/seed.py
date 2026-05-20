@@ -4,10 +4,11 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from app.catalog_data import VEHICLE_BRANDS
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
-from app.models.catalog import Brand, Scale, Tag
+from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product, ProductImage
 from app.models.settings import SiteSetting
 from app.models.user import SellerProfile, User
@@ -65,6 +66,7 @@ def upsert_seller(db, email: str, full_name: str, password: str, shop_name: str,
 def build_product(
     seller: User,
     brand: Brand,
+    vehicle_brand: VehicleBrand,
     scale: Scale,
     tags: list[Tag],
     name: str,
@@ -80,6 +82,7 @@ def build_product(
     product = Product(
         seller_id=seller.id,
         brand_id=brand.id,
+        vehicle_brand_id=vehicle_brand.id,
         scale_id=scale.id,
         name=name,
         slug=slugify(name),
@@ -102,6 +105,7 @@ def build_product(
         scale.name,
         [tag.name for tag in tags],
         product.seller_internal_tag,
+        vehicle_brand=vehicle_brand.name,
     )
     product.created_at = created_at
     product.updated_at = created_at
@@ -116,6 +120,7 @@ def upsert_product(db, product: Product) -> Product:
 
     existing_product.seller_id = product.seller_id
     existing_product.brand_id = product.brand_id
+    existing_product.vehicle_brand_id = product.vehicle_brand_id
     existing_product.scale_id = product.scale_id
     existing_product.name = product.name
     existing_product.description = product.description
@@ -151,6 +156,7 @@ def run() -> None:
                 ("Tarmac Works", "tarmac-works"),
             ],
         )
+        vehicle_brands = upsert_catalog(db, VehicleBrand, VEHICLE_BRANDS)
         scales = upsert_catalog(db, Scale, [("1:64", "1-64"), ("1:18", "1-18"), ("1:43", "1-43")])
         tags = upsert_catalog(
             db,
@@ -216,6 +222,7 @@ def run() -> None:
             build_product(
                 seller=sahil,
                 brand=brands["inno64"],
+                vehicle_brand=vehicle_brands["nissan"],
                 scale=scales["1-64"],
                 tags=[tags["nissan"], tags["r34"], tags["top-secret"]],
                 name="Nissan R34 Top Secret",
@@ -231,6 +238,7 @@ def run() -> None:
             build_product(
                 seller=sahil,
                 brand=brands["timemicro"],
+                vehicle_brand=vehicle_brands["mazda"],
                 scale=scales["1-64"],
                 tags=[tags["mazda"], tags["rx7"]],
                 name="Mazda RX7 with Han's Figure",
@@ -246,6 +254,7 @@ def run() -> None:
             build_product(
                 seller=mahadev,
                 brand=brands["maisto"],
+                vehicle_brand=vehicle_brands["lamborghini"],
                 scale=scales["1-18"],
                 tags=[tags["lamborghini"]],
                 name="Lamborghini Aventador",
@@ -261,6 +270,7 @@ def run() -> None:
             build_product(
                 seller=mahadev,
                 brand=brands["ignition-model"],
+                vehicle_brand=vehicle_brands["nissan"],
                 scale=scales["1-64"],
                 tags=[tags["nissan"], tags["r34"], tags["z-tune"]],
                 name="Nissan R34 Z Tune",

@@ -26,6 +26,7 @@ export type Product = {
   is_featured: boolean;
   is_active: boolean;
   brand: CatalogItem;
+  vehicle_brand: CatalogItem;
   scale: CatalogItem;
   tags: CatalogItem[];
   images: ProductImage[];

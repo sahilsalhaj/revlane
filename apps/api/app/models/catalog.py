@@ -15,6 +15,16 @@ class Brand(IdMixin, TimestampMixin, Base):
     products = relationship("Product", back_populates="brand")
 
 
+class VehicleBrand(IdMixin, TimestampMixin, Base):
+    __tablename__ = "vehicle_brands"
+
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    slug: Mapped[str] = mapped_column(String(140), unique=True, index=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    products = relationship("Product", back_populates="vehicle_brand")
+
+
 class Scale(IdMixin, TimestampMixin, Base):
     __tablename__ = "scales"
 

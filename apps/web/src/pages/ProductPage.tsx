@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { ZoomIn } from "lucide-react";
+import { ArrowLeft, ZoomIn } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ProductCard } from "../components/product-card";
 import { Seo } from "../components/seo";
@@ -14,6 +14,8 @@ import { useCartStore } from "../stores/cart-store";
 
 export function ProductPage() {
   const { slug = "" } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const add = useCartStore((state) => state.add);
   const [activeImage, setActiveImage] = useState(0);
   const productQuery = useQuery({ queryKey: ["product", slug], queryFn: () => api.product(slug) });
@@ -40,6 +42,13 @@ export function ProductPage() {
   }
 
   const image = product.images[activeImage] ?? product.images[0];
+  const handleBack = () => {
+    if (window.history.length > 1 && location.key !== "default") {
+      navigate(-1);
+      return;
+    }
+    navigate("/search");
+  };
 
   return (
     <>
@@ -49,6 +58,14 @@ export function ProductPage() {
         image={imageUrl(image?.url)}
       />
       <main className="container-pad space-y-12 py-8 sm:py-10">
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 rounded-md border border-white/[0.08] bg-card/70 px-3 py-2 text-sm font-medium text-muted-foreground shadow-soft transition duration-200 hover:-translate-x-0.5 hover:border-accent/40 hover:text-foreground"
+          onClick={handleBack}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to browsing
+        </button>
         <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
           <section className="space-y-3">
             <div className="group relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
@@ -78,6 +95,7 @@ export function ProductPage() {
           <section className="space-y-6">
             <div className="flex flex-wrap gap-2">
               <Badge className="bg-muted/45 text-foreground">{product.brand.name}</Badge>
+              <Badge>{product.vehicle_brand.name}</Badge>
               <Badge>{product.scale.name}</Badge>
               <Badge>{product.condition}</Badge>
             </div>

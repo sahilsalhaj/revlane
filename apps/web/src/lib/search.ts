@@ -33,6 +33,7 @@ function fieldValue(product: Product) {
     slug: product.slug,
     description: product.description,
     brand: product.brand.name,
+    vehicle_brand: product.vehicle_brand.name,
     scale: product.scale.name,
     tags: product.tags.map((tag) => tag.name).join(" "),
     seller_internal_tag: product.seller_internal_tag ?? ""
@@ -71,11 +72,21 @@ export function scoreProduct(query: string, product: Product) {
 
   if (normalizedQuery === normalizeQuery(product.name)) score += 260;
   if (normalizedQuery === normalizeQuery(product.brand.name)) score += 180;
+  if (normalizedQuery === normalizeQuery(product.vehicle_brand.name)) score += 170;
   if (product.tags.some((tag) => normalizeQuery(tag.name) === normalizedQuery)) score += 150;
   if (normalizeQuery(product.name).startsWith(normalizedQuery)) score += 120;
   if (normalizedAll.includes(normalizedQuery)) score += 95;
 
-  const weights = { name: 34, slug: 22, brand: 30, scale: 12, tags: 28, description: 8, seller_internal_tag: 14 };
+  const weights = {
+    name: 34,
+    slug: 22,
+    brand: 30,
+    vehicle_brand: 29,
+    scale: 12,
+    tags: 28,
+    description: 8,
+    seller_internal_tag: 14
+  };
   for (const token of tokenize(query)) {
     const normalizedToken = normalizeQuery(token);
     for (const [key, value] of Object.entries(fields)) {

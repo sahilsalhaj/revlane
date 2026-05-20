@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Seo } from "../components/seo";
+import { SearchableSelect } from "../components/searchable-select";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -16,15 +17,12 @@ import { useAuthStore } from "../stores/auth-store";
 
 type ProductDraft = {
   name: string;
-  slug: string;
-  description: string;
   brand_id: string;
+  vehicle_brand_id: string;
   scale_id: string;
   price: string;
   quantity_remaining: string;
-  condition: string;
   opening_parts_info: string;
-  seller_internal_tag: string;
 };
 
 type SelectedImage = {
@@ -35,33 +33,23 @@ type SelectedImage = {
 
 const emptyDraft: ProductDraft = {
   name: "",
-  slug: "",
-  description: "",
   brand_id: "",
+  vehicle_brand_id: "",
   scale_id: "",
   price: "",
   quantity_remaining: "",
-  condition: "",
-  opening_parts_info: "",
-  seller_internal_tag: ""
+  opening_parts_info: ""
 };
-
-function slugFromName(name: string) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-}
 
 function draftFromProduct(product: Product): ProductDraft {
   return {
     name: product.name,
-    slug: product.slug,
-    description: product.description,
     brand_id: product.brand.id,
+    vehicle_brand_id: product.vehicle_brand.id,
     scale_id: product.scale.id,
     price: product.price,
     quantity_remaining: product.quantity_remaining.toString(),
-    condition: product.condition,
-    opening_parts_info: product.opening_parts_info ?? "No",
-    seller_internal_tag: product.seller_internal_tag ?? ""
+    opening_parts_info: product.opening_parts_info ?? "No"
   };
 }
 
@@ -80,6 +68,7 @@ export function SellerPortal() {
     enabled: Boolean(token)
   });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
+  const vehicleBrandsQuery = useQuery({ queryKey: ["vehicle-brands"], queryFn: api.vehicleBrands });
   const scalesQuery = useQuery({ queryKey: ["scales"], queryFn: api.scales });
   useEffect(() => {
     selectedImagesRef.current = selectedImages;
@@ -92,16 +81,14 @@ export function SellerPortal() {
   );
   const payloadFromDraft = () => {
     const generatedDescription = `${draft.name} listed by RevLane with verified stock, collector-grade presentation, and opening parts: ${draft.opening_parts_info || "No"}.`;
-    const description = draft.description.trim();
     return {
       ...draft,
-      slug: draft.slug || slugFromName(draft.name),
-      description: description.length >= 10 ? description : generatedDescription,
+      description: generatedDescription,
       price: Number(draft.price || 0),
       quantity_remaining: Number(draft.quantity_remaining || 0),
-      condition: draft.condition || "New",
+      condition: "New",
       opening_parts_info: draft.opening_parts_info || null,
-      seller_internal_tag: draft.seller_internal_tag || null,
+      seller_internal_tag: null,
       tag_ids: [],
       is_featured: false,
       is_active: true
@@ -158,11 +145,21 @@ export function SellerPortal() {
   });
   const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
   const filtered = useMemo(
-    () => products.filter((product) => product.name.toLowerCase().includes(query.toLowerCase())),
+    () =>
+      products.filter((product) => {
+        const term = query.toLowerCase();
+        return (
+          product.name.toLowerCase().includes(term) ||
+          product.brand.name.toLowerCase().includes(term) ||
+          product.vehicle_brand.name.toLowerCase().includes(term)
+        );
+      }),
     [products, query]
   );
   const saveError = createProduct.error || updateProduct.error;
-  const canSave = Boolean(draft.name && draft.brand_id && draft.scale_id && draft.price);
+  const canSave = Boolean(draft.name && draft.brand_id && draft.vehicle_brand_id && draft.scale_id && draft.price);
+  const vehicleBrandOptions = (vehicleBrandsQuery.data ?? []).map((brand) => ({ value: brand.id, label: brand.name }));
+  const otherVehicleBrandId = (vehicleBrandsQuery.data ?? []).find((brand) => brand.slug === "other-brand")?.id;
 
   function clearSelectedImages() {
     selectedImagesRef.current.forEach((image) => URL.revokeObjectURL(image.previewUrl));
@@ -265,7 +262,7 @@ export function SellerPortal() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{product.name}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {product.brand.name} / {product.scale.name}
+                          {product.brand.name} / {product.vehicle_brand.name} / {product.scale.name}
                         </p>
                       </div>
                       <Badge>{product.quantity_remaining}</Badge>
@@ -306,11 +303,12 @@ export function SellerPortal() {
                 ))}
               </div>
               <div className="hidden w-full overflow-x-auto md:block">
-                <table className="w-full min-w-[720px] text-sm">
+                <table className="w-full min-w-[820px] text-sm">
                   <thead className="text-left text-muted-foreground">
                     <tr>
                       <th className="py-3">Product</th>
-                      <th>Brand</th>
+                      <th>Diecast Brand</th>
+                      <th>Vehicle Brand</th>
                       <th>Scale</th>
                       <th>Stock</th>
                       <th>Images</th>
@@ -323,6 +321,7 @@ export function SellerPortal() {
                       <tr key={product.id} className="border-t border-border">
                         <td className="max-w-72 truncate py-4 font-medium">{product.name}</td>
                         <td>{product.brand.name}</td>
+                        <td>{product.vehicle_brand.name}</td>
                         <td>{product.scale.name}</td>
                         <td><Badge>{product.quantity_remaining}</Badge></td>
                         <td>{product.images.length}/5</td>
@@ -394,8 +393,35 @@ export function SellerPortal() {
                   else createProduct.mutate();
                 }}
               >
-                <div className="space-y-4">
-                  <FormField label="Product name" htmlFor="product-title" hint="Use the collector-facing display name.">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField label="Diecast Brand" htmlFor="product-brand">
+                    <Select
+                      id="product-brand"
+                      name="rl-product-brand"
+                      autoComplete="off"
+                      value={draft.brand_id}
+                      onChange={(event) => setDraft({ ...draft, brand_id: event.target.value })}
+                    >
+                      <option value="">Select diecast brand</option>
+                      {(brandsQuery.data ?? []).map((brand) => (
+                        <option key={brand.id} value={brand.id}>{brand.name}</option>
+                      ))}
+                    </Select>
+                  </FormField>
+                  <FormField label="Vehicle Brand" htmlFor="product-vehicle-brand">
+                    <SearchableSelect
+                      id="product-vehicle-brand"
+                      name="rl-product-vehicle-brand"
+                      placeholder="Select vehicle brand"
+                      value={draft.vehicle_brand_id}
+                      options={vehicleBrandOptions}
+                      fallbackValue={otherVehicleBrandId}
+                      onChange={(value) => setDraft({ ...draft, vehicle_brand_id: value })}
+                    />
+                  </FormField>
+                </div>
+
+                <FormField label="Model Name" htmlFor="product-title" hint="Use the collector-facing display name.">
                     <Input
                       id="product-title"
                       name="rl-product-title"
@@ -404,47 +430,9 @@ export function SellerPortal() {
                       value={draft.name}
                       onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                     />
-                  </FormField>
-                  <FormField label="SEO slug" htmlFor="product-slug" hint="Leave blank to generate it from the name.">
-                    <Input
-                      id="product-slug"
-                      name="rl-product-slug"
-                      placeholder="nissan-r34-z-tune"
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={draft.slug}
-                      onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
-                    />
-                  </FormField>
-                  <FormField label="Description" htmlFor="product-description" hint="Optional; RevLane can generate a short listing note.">
-                    <textarea
-                      id="product-description"
-                      name="rl-product-description"
-                      className="min-h-24 w-full rounded-md border border-border bg-[#0c0d10] px-3 py-2 text-sm text-foreground outline-none transition duration-200 placeholder:text-muted-foreground/70 focus:border-accent focus:ring-2 focus:ring-accent/25"
-                      autoComplete="off"
-                      placeholder="Premium collector model with display-ready packaging and verified stock."
-                      value={draft.description}
-                      onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                    />
-                  </FormField>
-                </div>
+                </FormField>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Brand" htmlFor="product-brand">
-                    <Select
-                      id="product-brand"
-                      name="rl-product-brand"
-                      autoComplete="off"
-                      value={draft.brand_id}
-                      onChange={(event) => setDraft({ ...draft, brand_id: event.target.value })}
-                    >
-                      <option value="">Select brand</option>
-                      {(brandsQuery.data ?? []).map((brand) => (
-                        <option key={brand.id} value={brand.id}>{brand.name}</option>
-                      ))}
-                    </Select>
-                  </FormField>
                   <FormField label="Scale" htmlFor="product-scale">
                     <Select
                       id="product-scale"
@@ -459,9 +447,6 @@ export function SellerPortal() {
                       ))}
                     </Select>
                   </FormField>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
                   <FormField label="Price" htmlFor="product-price" hint="Use the listing price in INR.">
                     <Input
                       id="product-price"
@@ -473,6 +458,9 @@ export function SellerPortal() {
                       onChange={(event) => setDraft({ ...draft, price: event.target.value })}
                     />
                   </FormField>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
                   <FormField label="Stock" htmlFor="product-stock">
                     <Input
                       id="product-stock"
@@ -482,19 +470,6 @@ export function SellerPortal() {
                       autoComplete="off"
                       value={draft.quantity_remaining}
                       onChange={(event) => setDraft({ ...draft, quantity_remaining: event.target.value })}
-                    />
-                  </FormField>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Condition" htmlFor="product-condition">
-                    <Input
-                      id="product-condition"
-                      name="rl-product-condition"
-                      placeholder="New"
-                      autoComplete="off"
-                      value={draft.condition}
-                      onChange={(event) => setDraft({ ...draft, condition: event.target.value })}
                     />
                   </FormField>
                   <FormField label="Opening parts" htmlFor="product-opening-parts">
@@ -508,19 +483,6 @@ export function SellerPortal() {
                     />
                   </FormField>
                 </div>
-
-                <FormField label="Internal SKU" htmlFor="product-internal-sku" hint="Private shop reference; customers will not see this.">
-                  <Input
-                    id="product-internal-sku"
-                    name="rl-product-sku"
-                    placeholder="MHD-R34-ZT"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    value={draft.seller_internal_tag}
-                    onChange={(event) => setDraft({ ...draft, seller_internal_tag: event.target.value })}
-                  />
-                </FormField>
 
                 {!editingId ? (
                   <div className="rounded-md border border-white/[0.08] bg-[#0c0d10]/70 p-3">

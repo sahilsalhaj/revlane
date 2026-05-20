@@ -3,7 +3,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.session import get_db
-from app.models.catalog import Brand, Scale, Tag
+from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product
 from app.schemas.product import ProductListResponse, ProductOut
 from app.services.search import SearchDocument, normalize_query, rank_documents, tokenize
@@ -14,6 +14,7 @@ router = APIRouter(tags=["products"])
 def product_options():
     return (
         selectinload(Product.brand),
+        selectinload(Product.vehicle_brand),
         selectinload(Product.scale),
         selectinload(Product.tags),
         selectinload(Product.images),
@@ -23,6 +24,7 @@ def product_options():
 def apply_product_filters(
     statement: Select[tuple[Product]],
     brand: str | None,
+    vehicle_brand: str | None,
     scale: str | None,
     condition: str | None,
     in_stock: bool | None,
@@ -33,6 +35,8 @@ def apply_product_filters(
     statement = statement.where(Product.is_active.is_(True))
     if brand:
         statement = statement.join(Product.brand).where(Brand.slug == brand)
+    if vehicle_brand:
+        statement = statement.join(Product.vehicle_brand).where(VehicleBrand.slug == vehicle_brand)
     if scale:
         statement = statement.join(Product.scale).where(Scale.slug == scale)
     if condition:
@@ -53,6 +57,7 @@ def apply_product_filters(
 @router.get("/products", response_model=ProductListResponse)
 def list_products(
     brand: str | None = None,
+    vehicle_brand: str | None = None,
     scale: str | None = None,
     condition: str | None = None,
     in_stock: bool | None = None,
@@ -66,6 +71,7 @@ def list_products(
     statement = apply_product_filters(
         select(Product).options(*product_options()),
         brand,
+        vehicle_brand,
         scale,
         condition,
         in_stock,
@@ -93,6 +99,7 @@ def get_product(slug: str, db: Session = Depends(get_db)) -> Product:
 def search_products(
     q: str,
     brand: str | None = None,
+    vehicle_brand: str | None = None,
     scale: str | None = None,
     condition: str | None = None,
     in_stock: bool | None = None,
@@ -105,6 +112,7 @@ def search_products(
     statement = apply_product_filters(
         select(Product).options(*product_options()),
         brand,
+        vehicle_brand,
         scale,
         condition,
         in_stock,
@@ -136,6 +144,7 @@ def search_products(
             slug=product.slug,
             description=product.description,
             brand=product.brand.name,
+            vehicle_brand=product.vehicle_brand.name,
             scale=product.scale.name,
             tags=[tag.name for tag in product.tags],
             seller_internal_tag=product.seller_internal_tag,

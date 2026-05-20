@@ -14,6 +14,7 @@ const product = {
   is_featured: true,
   is_active: true,
   brand: { id: "b1", name: "MINI GT", slug: "mini-gt", is_active: true },
+  vehicle_brand: { id: "vb1", name: "Nissan", slug: "nissan", is_active: true },
   scale: { id: "s1", name: "1:64", slug: "1-64", is_active: true },
   tags: [{ id: "t1", name: "R34", slug: "r34", is_active: true }],
   images: [{ id: "i1", url: "/assets/diecast-r34.png", alt_text: "R34", sort_order: 0 }]
@@ -21,6 +22,11 @@ const product = {
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/products**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes("/api/products/") && !url.pathname.endsWith("/api/products")) {
+      await route.fulfill({ json: product });
+      return;
+    }
     await route.fulfill({ json: { items: [product], total: 1 } });
   });
   await page.route("**/api/search**", async (route) => {
@@ -28,6 +34,11 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("**/api/catalog/brands", async (route) => {
     await route.fulfill({ json: [product.brand] });
+  });
+  await page.route("**/api/catalog/vehicle-brands", async (route) => {
+    await route.fulfill({
+      json: [product.vehicle_brand, { id: "vb-other", name: "Other Brand", slug: "other-brand", is_active: true }]
+    });
   });
   await page.route("**/api/catalog/scales", async (route) => {
     await route.fulfill({ json: [product.scale] });
@@ -54,6 +65,26 @@ test("search handles R34 queries", async ({ page }) => {
   await expect(page.getByPlaceholder("Max price")).toHaveCount(0);
   await expect(page.getByRole("combobox").filter({ hasText: "Newest" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("vehicle brand combobox filters without overflow", async ({ page }) => {
+  await page.goto("/search");
+  await page.getByPlaceholder("Vehicle Brand").fill("nis");
+  await page.getByRole("option", { name: "Nissan" }).click();
+  await expect(page.getByText("MINI GT Nissan Skyline GT-R R34")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+  await page.getByPlaceholder("Vehicle Brand").fill("unknown marque");
+  await page.getByRole("option", { name: "Other Brand" }).click();
+  await expect(page.getByText("No models matched those search and filter choices.")).toBeVisible();
+});
+
+test("product detail back button returns to browsing", async ({ page }) => {
+  await page.goto("/search");
+  await page.getByRole("link", { name: /MINI GT Nissan Skyline/ }).first().click();
+  await expect(page.getByRole("heading", { name: product.name })).toBeVisible();
+  await page.getByRole("button", { name: "Back to browsing" }).click();
+  await expect(page).toHaveURL(/\/search/);
 });
 
 test("seller portal routes anonymous users to login", async ({ page }) => {
