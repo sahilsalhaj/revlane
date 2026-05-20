@@ -8,7 +8,7 @@ import { Seo } from "../components/seo";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
-import { api } from "../lib/api";
+import { api, imageUrl } from "../lib/api";
 import { formatMoney } from "../lib/utils";
 import { useCartStore } from "../stores/cart-store";
 
@@ -44,16 +44,16 @@ export function ProductPage() {
   return (
     <>
       <Seo
-        title={`${product.name} | Diecast Reserve`}
+        title={`${product.name} | RevLane`}
         description={product.description}
-        image={image?.url}
+        image={imageUrl(image?.url)}
       />
       <main className="container-pad space-y-12 py-8 sm:py-10">
         <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
           <section className="space-y-3">
             <div className="group relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
               <img
-                src={image?.url}
+                src={imageUrl(image?.url)}
                 alt={image?.alt_text ?? product.name}
                 className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.035]"
               />
@@ -69,7 +69,7 @@ export function ProductPage() {
                   data-active={index === activeImage}
                   onClick={() => setActiveImage(index)}
                 >
-                  <img src={item.url} alt={item.alt_text} className="h-full w-full object-cover" />
+                  <img src={imageUrl(item.url)} alt={item.alt_text} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

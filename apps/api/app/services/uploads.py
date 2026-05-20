@@ -1,4 +1,5 @@
 from pathlib import Path
+from shutil import copyfile
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
@@ -35,3 +36,15 @@ async def save_product_image(file: UploadFile, upload_dir: str) -> str:
     destination = destination_dir / filename
     destination.write_bytes(data)
     return f"/media/products/{filename}"
+
+
+def register_seed_product_image(source: Path, upload_dir: str, filename: str | None = None) -> str:
+    if not source.is_file():
+        raise FileNotFoundError(f"Seed image not found: {source}")
+
+    destination_dir = Path(upload_dir) / "products"
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    destination_name = filename or source.name
+    destination = destination_dir / destination_name
+    copyfile(source, destination)
+    return f"/media/products/{destination_name}"

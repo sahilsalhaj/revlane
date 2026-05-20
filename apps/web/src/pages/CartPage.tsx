@@ -3,7 +3,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 
 import { Seo } from "../components/seo";
 import { Button } from "../components/ui/button";
-import { api } from "../lib/api";
+import { api, imageUrl } from "../lib/api";
 import { formatMoney } from "../lib/utils";
 import { useCartLines, useCartStore } from "../stores/cart-store";
 
@@ -29,19 +29,25 @@ export function CartPage() {
 
   return (
     <>
-      <Seo title="Cart | Diecast Reserve" description="Review your diecast cart and checkout through WhatsApp." />
-      <main className="container-pad grid gap-8 py-8 lg:grid-cols-[1fr_360px]">
+      <Seo title="Cart | RevLane" description="Review your diecast cart and checkout through WhatsApp." />
+      <main className="container-pad grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_380px]">
         <section className="space-y-4">
-          <h1 className="text-3xl font-semibold">Cart</h1>
+          <div className="space-y-2">
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">Manual checkout</p>
+            <h1 className="text-3xl font-semibold tracking-tight">Cart</h1>
+            <p className="text-sm text-muted-foreground">
+              Confirm quantities, open WhatsApp, and we will coordinate payment and Pan-India shipping manually.
+            </p>
+          </div>
           {lines.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-8 text-muted-foreground">
+            <div className="rounded-lg border border-white/[0.08] bg-card/90 p-8 text-muted-foreground">
               Your cart is empty.
             </div>
           ) : (
             lines.map((line) => (
-              <article key={line.product.id} className="flex gap-4 rounded-lg border border-border bg-card p-3">
+              <article key={line.product.id} className="flex gap-4 rounded-lg border border-white/[0.08] bg-card/90 p-3 shadow-soft">
                 <img
-                  src={line.product.images[0]?.url}
+                  src={imageUrl(line.product.images[0]?.url)}
                   alt={line.product.name}
                   className="h-24 w-24 rounded-md object-cover"
                 />
@@ -65,11 +71,14 @@ export function CartPage() {
             ))
           )}
         </section>
-        <aside className="h-fit rounded-lg border border-border bg-card p-5">
+        <aside className="h-fit rounded-lg border border-white/[0.08] bg-card/95 p-5 shadow-soft">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Subtotal</span>
             <strong className="text-xl">{formatMoney(subtotal)}</strong>
           </div>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            WhatsApp checkout keeps the MVP simple: order confirmation, payment details, and shipping are handled directly.
+          </p>
           <Button className="mt-5 w-full" disabled={!lines.length || checkout.isPending} onClick={() => checkout.mutate()}>
             Checkout on WhatsApp
           </Button>

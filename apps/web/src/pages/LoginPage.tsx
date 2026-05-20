@@ -11,8 +11,8 @@ import { api, ApiError } from "../lib/api";
 import { useAuthStore } from "../stores/auth-store";
 
 export function LoginPage() {
-  const [email, setEmail] = useState("seller@diecast.local");
-  const [password, setPassword] = useState("seller123");
+  const [email, setEmail] = useState("sahil@revlane.in");
+  const [password, setPassword] = useState("sahil123");
   const token = useAuthStore((state) => state.token);
   const setSession = useAuthStore((state) => state.setSession);
   const navigate = useNavigate();
@@ -46,7 +46,7 @@ export function LoginPage() {
 
   return (
     <>
-      <Seo title="Login | Diecast Reserve" description="Secure seller and admin login." />
+      <Seo title="Login | RevLane" description="Secure seller and admin login." />
       <main className="container-pad flex min-h-[calc(100vh-64px)] items-center justify-center py-8">
         <Card className="w-full max-w-md">
           <CardHeader>

@@ -21,14 +21,14 @@ export function Navbar() {
         <Link
           to="/"
           className="group mr-2 flex min-w-0 items-center gap-3 whitespace-nowrap"
-          aria-label="Diecast Reserve home"
+          aria-label="RevLane home"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-accent/45 bg-accent/10 text-sm font-semibold text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition group-hover:border-accent group-hover:bg-accent/15">
             DR
           </span>
           <span className="hidden leading-none sm:block">
             <span className="block font-display text-base font-semibold tracking-wide text-foreground">
-              Diecast Reserve
+              RevLane
             </span>
             <span className="mt-1 block text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
               Collector Market

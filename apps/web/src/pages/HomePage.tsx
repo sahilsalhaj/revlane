@@ -7,18 +7,19 @@ import { Seo } from "../components/seo";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
-import { api } from "../lib/api";
+import { api, imageUrl } from "../lib/api";
 
 export function HomePage() {
   const productsQuery = useQuery({ queryKey: ["products"], queryFn: () => api.products() });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
   const featured = productsQuery.data?.items.filter((product) => product.is_featured) ?? [];
   const recentlyAdded = productsQuery.data?.items ?? [];
+  const heroProduct = featured[0] ?? recentlyAdded[0];
 
   return (
     <>
       <Seo
-        title="Diecast Reserve | Premium Collector Marketplace"
+        title="RevLane | Premium Collector Marketplace"
         description="A premium marketplace for diecast collectors, sellers, and rare automotive miniatures."
       />
       <section className="border-b border-white/[0.08]">
@@ -27,10 +28,13 @@ export function HomePage() {
             <Badge className="w-fit border-accent/40 bg-accent/10 text-accent">Collector-grade marketplace</Badge>
             <div className="space-y-4">
               <h1 className="max-w-3xl text-4xl font-semibold leading-[1.04] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                Diecast Reserve
+                RevLane
               </h1>
               <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
                 Rare scales, verified sellers, fast browsing, and a checkout flow built for collectors who already know what they are hunting.
+              </p>
+              <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
+                Pan-India shipping available
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -64,14 +68,14 @@ export function HomePage() {
           </div>
           <div className="relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
             <img
-              src="/assets/diecast-r34.png"
-              alt="Premium blue diecast car"
+              src={imageUrl(heroProduct?.images[0]?.url) ?? "/assets/diecast-r34.png"}
+              alt={heroProduct?.images[0]?.alt_text ?? "Premium diecast car"}
               className="aspect-[4/3] h-full w-full object-cover"
               loading="eager"
             />
             <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 bg-background/88 p-4 backdrop-blur">
               <p className="text-sm text-muted-foreground">Featured drop</p>
-              <p className="font-semibold">MINI GT Nissan Skyline GT-R R34</p>
+              <p className="font-semibold">{heroProduct?.name ?? "Premium diecast collector models"}</p>
             </div>
           </div>
         </div>

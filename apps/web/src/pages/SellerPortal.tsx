@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PackagePlus, Pencil, Search, Trash2 } from "lucide-react";
+import { ImagePlus, PackagePlus, Pencil, Search, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Seo } from "../components/seo";
@@ -9,21 +9,56 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Input } from "../components/ui/input";
 import { Select } from "../components/ui/select";
 import { api } from "../lib/api";
+import type { Product } from "../lib/types";
 import { formatMoney } from "../lib/utils";
 import { useAuthStore } from "../stores/auth-store";
 
+type ProductDraft = {
+  name: string;
+  slug: string;
+  brand_id: string;
+  scale_id: string;
+  price: string;
+  quantity_remaining: string;
+  condition: string;
+  opening_parts_info: string;
+  seller_internal_tag: string;
+};
+
+const emptyDraft: ProductDraft = {
+  name: "",
+  slug: "",
+  brand_id: "",
+  scale_id: "",
+  price: "",
+  quantity_remaining: "1",
+  condition: "New",
+  opening_parts_info: "No",
+  seller_internal_tag: ""
+};
+
+function slugFromName(name: string) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+function draftFromProduct(product: Product): ProductDraft {
+  return {
+    name: product.name,
+    slug: product.slug,
+    brand_id: product.brand.id,
+    scale_id: product.scale.id,
+    price: product.price,
+    quantity_remaining: product.quantity_remaining.toString(),
+    condition: product.condition,
+    opening_parts_info: product.opening_parts_info ?? "No",
+    seller_internal_tag: product.seller_internal_tag ?? ""
+  };
+}
+
 export function SellerPortal() {
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState({
-    name: "",
-    slug: "",
-    brand_id: "",
-    scale_id: "",
-    price: "",
-    quantity_remaining: "1",
-    condition: "New boxed",
-    seller_internal_tag: ""
-  });
+  const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const token = useAuthStore((state) => state.token);
   const queryClient = useQueryClient();
   const productsQuery = useQuery({
@@ -33,30 +68,58 @@ export function SellerPortal() {
   });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
   const scalesQuery = useQuery({ queryKey: ["scales"], queryFn: api.scales });
+  const payloadFromDraft = () => ({
+    ...draft,
+    slug: draft.slug || slugFromName(draft.name),
+    description: `${draft.name} listed by RevLane with verified stock, collector-grade presentation, and opening parts: ${draft.opening_parts_info || "No"}.`,
+    price: Number(draft.price || 0),
+    quantity_remaining: Number(draft.quantity_remaining || 0),
+    opening_parts_info: draft.opening_parts_info,
+    tag_ids: [],
+    is_featured: false,
+    is_active: true
+  });
   const createProduct = useMutation({
-    mutationFn: () =>
-      api.createSellerProduct(token!, {
-        ...draft,
-        slug: draft.slug || draft.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
-        description: `${draft.name} listed by your shop with verified stock and collector condition notes.`,
-        price: Number(draft.price || 0),
-        quantity_remaining: Number(draft.quantity_remaining || 0),
-        tag_ids: [],
-        is_featured: false,
-        is_active: true
-      }),
+    mutationFn: () => api.createSellerProduct(token!, payloadFromDraft()),
     onSuccess: () => {
       setDraft({
-        name: "",
-        slug: "",
+        ...emptyDraft,
         brand_id: brandsQuery.data?.[0]?.id ?? "",
-        scale_id: scalesQuery.data?.[0]?.id ?? "",
-        price: "",
-        quantity_remaining: "1",
-        condition: "New boxed",
-        seller_internal_tag: ""
+        scale_id: scalesQuery.data?.[0]?.id ?? ""
       });
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
+    }
+  });
+  const updateProduct = useMutation({
+    mutationFn: () => api.updateSellerProduct(token!, editingId!, payloadFromDraft()),
+    onSuccess: () => {
+      setEditingId(null);
+      setDraft(emptyDraft);
+      queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
+    }
+  });
+  const deleteProduct = useMutation({
+    mutationFn: (productId: string) => api.deleteSellerProduct(token!, productId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
+    }
+  });
+  const uploadImages = useMutation({
+    mutationFn: ({ productId, files }: { productId: string; files: FileList }) =>
+      api.uploadSellerProductImages(token!, productId, files),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
     }
   });
   const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
@@ -68,7 +131,7 @@ export function SellerPortal() {
   return (
     <>
       <Seo
-        title="Seller Portal | Diecast Reserve"
+        title="Seller Portal | RevLane"
         description="Manage diecast inventory, pricing, stock, product images, brands, scales, and seller listings."
       />
       <main className="container-pad space-y-6 py-8">
@@ -128,8 +191,37 @@ export function SellerPortal() {
                         <td><Badge>{product.quantity_remaining}</Badge></td>
                         <td>{formatMoney(product.price)}</td>
                         <td className="text-right">
-                          <Button variant="ghost" size="icon"><Pencil className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4" /></Button>
+                          <div className="flex justify-end gap-1">
+                            <label className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md transition hover:bg-muted">
+                              <ImagePlus className="h-4 w-4" />
+                              <input
+                                className="sr-only"
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                multiple
+                                onChange={(event) => {
+                                  if (event.target.files?.length) {
+                                    uploadImages.mutate({ productId: product.id, files: event.target.files });
+                                  }
+                                  event.currentTarget.value = "";
+                                }}
+                              />
+                            </label>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                setEditingId(product.id);
+                                setDraft(draftFromProduct(product));
+                                document.getElementById("seller-product-form")?.scrollIntoView({ behavior: "smooth" });
+                              }}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => deleteProduct.mutate(product.id)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -141,7 +233,21 @@ export function SellerPortal() {
 
           <Card id="seller-product-form">
             <CardHeader>
-              <CardTitle>Add Product</CardTitle>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle>{editingId ? "Edit Product" : "Add Product"}</CardTitle>
+                {editingId ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setEditingId(null);
+                      setDraft(emptyDraft);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                ) : null}
+              </div>
             </CardHeader>
             <CardContent className="space-y-3">
               <Input
@@ -192,20 +298,28 @@ export function SellerPortal() {
                 onChange={(event) => setDraft({ ...draft, condition: event.target.value })}
               />
               <Input
+                placeholder="Opening parts"
+                value={draft.opening_parts_info}
+                onChange={(event) => setDraft({ ...draft, opening_parts_info: event.target.value })}
+              />
+              <Input
                 placeholder="Internal tag"
                 value={draft.seller_internal_tag}
                 onChange={(event) => setDraft({ ...draft, seller_internal_tag: event.target.value })}
               />
-              {createProduct.error ? (
+              {createProduct.error || updateProduct.error ? (
                 <p className="text-sm text-destructive">Product could not be saved. Check required fields.</p>
               ) : null}
               <Button
                 className="w-full"
-                disabled={!draft.name || !draft.brand_id || !draft.scale_id || createProduct.isPending}
-                onClick={() => createProduct.mutate()}
+                disabled={!draft.name || !draft.brand_id || !draft.scale_id || createProduct.isPending || updateProduct.isPending}
+                onClick={() => (editingId ? updateProduct.mutate() : createProduct.mutate())}
               >
-                Save Product
+                {editingId ? "Update Product" : "Save Product"}
               </Button>
+              {uploadImages.error ? (
+                <p className="text-sm text-destructive">Image upload failed. Use JPG, PNG, or WebP under 5MB.</p>
+              ) : null}
             </CardContent>
           </Card>
         </section>

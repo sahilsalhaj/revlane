@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useCartStore } from "../stores/cart-store";
 import type { Product } from "../lib/types";
 import { formatMoney } from "../lib/utils";
+import { imageUrl } from "../lib/api";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
@@ -23,7 +24,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="aspect-[4/3] overflow-hidden bg-muted">
           {image ? (
             <img
-              src={image.url}
+              src={imageUrl(image.url)}
               alt={image.alt_text ?? product.name}
               loading="lazy"
               className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.045]"

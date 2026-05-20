@@ -10,6 +10,7 @@ import type {
 } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api";
+const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
 
 export class ApiError extends Error {
   constructor(
@@ -62,6 +63,15 @@ export const api = {
   sellerProducts: (token: string) => request<Product[]>("/seller/products", { token }),
   createSellerProduct: (token: string, payload: unknown) =>
     request<Product>("/seller/products", { method: "POST", token, body: JSON.stringify(payload) }),
+  updateSellerProduct: (token: string, productId: string, payload: unknown) =>
+    request<Product>(`/seller/products/${productId}`, { method: "PATCH", token, body: JSON.stringify(payload) }),
+  deleteSellerProduct: (token: string, productId: string) =>
+    request<void>(`/seller/products/${productId}`, { method: "DELETE", token }),
+  uploadSellerProductImages: (token: string, productId: string, files: FileList) => {
+    const body = new FormData();
+    Array.from(files).forEach((file) => body.append("files", file));
+    return request<Product>(`/seller/products/${productId}/images`, { method: "POST", token, body });
+  },
   adminAnalytics: (token: string) => request<Analytics>("/admin/analytics", { token }),
   adminSellers: (token: string) => request<Seller[]>("/admin/sellers", { token }),
   adminProducts: (token: string) => request<Product[]>("/admin/products", { token }),
@@ -75,3 +85,9 @@ export const api = {
       body: JSON.stringify({ seller_status })
     })
 };
+
+export function imageUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  if (url.startsWith("/media/")) return `${API_ORIGIN}${url}`;
+  return url;
+}

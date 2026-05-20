@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 
 test("homepage renders core marketplace UI", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Diecast Reserve" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "RevLane" })).toBeVisible();
   await expect(page.getByText("Featured Products")).toBeVisible();
   await expect(page.getByRole("link", { name: /seller/i })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /admin/i })).toHaveCount(0);

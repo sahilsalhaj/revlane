@@ -69,7 +69,7 @@ export function AdminPortal() {
   return (
     <>
       <Seo
-        title="Admin Portal | Diecast Reserve"
+        title="Admin Portal | RevLane"
         description="Admin controls for sellers, products, marketplace taxonomy, WhatsApp configuration, and analytics."
       />
       <main className="container-pad space-y-6 py-8">

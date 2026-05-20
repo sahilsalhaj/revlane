@@ -51,7 +51,7 @@ export function SearchPage() {
   return (
     <>
       <Seo
-        title={query ? `Search ${query} | Diecast Reserve` : "Search Diecast Models | Diecast Reserve"}
+        title={query ? `Search ${query} | RevLane` : "Search Diecast Models | RevLane"}
         description="Search and filter premium diecast models by brand, scale, stock, and collector-friendly sorting."
       />
       <main className="container-pad space-y-7 py-8 sm:py-10">

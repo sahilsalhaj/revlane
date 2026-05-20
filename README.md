@@ -1,4 +1,4 @@
-# Diecast Reserve
+# RevLane
 
 Production-grade multi-vendor diecast marketplace with three systems:
 
@@ -67,10 +67,11 @@ copy .env.example .env
 npm run dev
 ```
 
-Default seed logins:
+Default launch seed logins:
 
-- Admin: `admin@diecast.local` / `admin123`
-- Seller: `seller@diecast.local` / `seller123`
+- Admin: `admin@revlane.in` / `admin123`
+- Sahil: `sahil@revlane.in` / `sahil123`
+- Mahadev: `mahadev@revlane.in` / `mahadev123`
 
 ## Verification
 

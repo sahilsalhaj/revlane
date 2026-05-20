@@ -12,7 +12,7 @@ from app.core.rate_limit import InMemoryRateLimitMiddleware
 def create_app() -> FastAPI:
     settings = get_settings()
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-    app = FastAPI(title="Diecast Marketplace API", version="0.1.0")
+    app = FastAPI(title="RevLane API", version="0.1.0")
 
     app.add_middleware(InMemoryRateLimitMiddleware)
     app.add_middleware(

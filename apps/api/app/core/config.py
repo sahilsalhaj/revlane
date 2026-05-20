@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     backend_cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
-    whatsapp_number: str = "919999999999"
+    whatsapp_number: str = "917975897308"
     upload_dir: str = "uploads"
     rate_limit_per_minute: int = 120
 
