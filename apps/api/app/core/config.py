@@ -1,3 +1,4 @@
+import json
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -5,7 +6,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", enable_decoding=False
+    )
 
     database_url: str = "sqlite:///./dev.db"
     jwt_secret: str = "dev-secret-change-me"
@@ -22,6 +25,10 @@ class Settings(BaseSettings):
     @classmethod
     def split_origins(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, str):
+            if value.strip().startswith("["):
+                decoded = json.loads(value)
+                if isinstance(decoded, list):
+                    return decoded
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 

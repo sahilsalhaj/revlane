@@ -96,8 +96,8 @@ npm run test:e2e
 ## Deployment
 
 - Frontend: Cloudflare Pages from `apps/web`, build command `npm run build`, output `dist`.
-- Backend: Render/Railway from `apps/api`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Backend: Render/Railway from `apps/api`, start command `bash scripts/render-start.sh`.
 - Database: Neon or Supabase PostgreSQL.
-- Migrations: run `alembic upgrade head` during release.
+- Migrations and seed: the Render start script runs `alembic upgrade head` and `python -m app.seed` before Uvicorn.
 
 See [docs/deployment.md](docs/deployment.md) for environment variables and release notes.

@@ -6,8 +6,7 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.base import Base
-from app.db.session import SessionLocal, engine
+from app.db.session import SessionLocal
 from app.models.catalog import Brand, Scale, Tag
 from app.models.product import Product, ProductImage
 from app.models.settings import SiteSetting
@@ -109,8 +108,33 @@ def build_product(
     return product
 
 
+def upsert_product(db, product: Product) -> Product:
+    existing_product = db.scalar(select(Product).where(Product.slug == product.slug))
+    if existing_product is None:
+        db.add(product)
+        return product
+
+    existing_product.seller_id = product.seller_id
+    existing_product.brand_id = product.brand_id
+    existing_product.scale_id = product.scale_id
+    existing_product.name = product.name
+    existing_product.description = product.description
+    existing_product.price = product.price
+    existing_product.quantity_remaining = product.quantity_remaining
+    existing_product.condition = product.condition
+    existing_product.opening_parts_info = product.opening_parts_info
+    existing_product.seller_internal_tag = product.seller_internal_tag
+    existing_product.is_featured = product.is_featured
+    existing_product.is_active = product.is_active
+    existing_product.search_document = product.search_document
+    existing_product.tags = product.tags
+    existing_product.images = [
+        ProductImage(url=image.url, alt_text=image.alt_text, sort_order=image.sort_order) for image in product.images
+    ]
+    return existing_product
+
+
 def run() -> None:
-    Base.metadata.create_all(bind=engine)
     settings = get_settings()
     sample_dir = Path(__file__).parent / "sample_images"
     db = SessionLocal()
@@ -163,8 +187,6 @@ def run() -> None:
         mahadev = upsert_seller(db, "mahadev@revlane.in", "Mahadev", "mahadev123", "Mahadev Models", "MHD")
         db.flush()
 
-        for product in db.scalars(select(Product)).unique():
-            db.delete(product)
         old_emails = [
             "seller@diecast.local",
             "admin@diecast.local",
@@ -173,7 +195,7 @@ def run() -> None:
             "admin@revlane.local",
         ]
         for old_user in db.scalars(select(User).where(User.email.in_(old_emails))):
-            db.delete(old_user)
+            old_user.is_active = False
         db.flush()
 
         image_urls = {
@@ -252,7 +274,8 @@ def run() -> None:
                 created_at=now,
             ),
         ]
-        db.add_all(products)
+        for product in products:
+            upsert_product(db, product)
 
         settings_values = {
             "whatsapp_number": "917975897308",
