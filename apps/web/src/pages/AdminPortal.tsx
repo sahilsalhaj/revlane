@@ -126,11 +126,17 @@ export function AdminPortal() {
             </CardHeader>
             <CardContent className="space-y-3">
               <Input
+                id="admin-whatsapp-number"
+                name="admin-whatsapp-number"
+                autoComplete="off"
                 value={settingsDraft.whatsapp_number}
                 onChange={(event) => setSettingsDraft({ ...settingsDraft, whatsapp_number: event.target.value })}
               />
               <textarea
+                id="admin-whatsapp-template"
+                name="admin-whatsapp-template"
                 className="min-h-36 w-full rounded-md border border-border bg-[#0c0d10] p-3 text-sm outline-none focus:border-accent"
+                autoComplete="off"
                 value={settingsDraft.whatsapp_message_template}
                 onChange={(event) =>
                   setSettingsDraft({ ...settingsDraft, whatsapp_message_template: event.target.value })
@@ -173,7 +179,12 @@ function Taxonomy({ title, items }: { title: string; items: string[] }) {
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Input placeholder={`Add ${title.toLowerCase()}`} />
+        <Input
+          id={`admin-add-${title.toLowerCase()}`}
+          name={`admin-add-${title.toLowerCase()}`}
+          placeholder={`Add ${title.toLowerCase()}`}
+          autoComplete="off"
+        />
         <div className="flex flex-wrap gap-2">
           {items.map((item) => (
             <Badge key={item}>{item}</Badge>

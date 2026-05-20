@@ -19,7 +19,13 @@ export function FilterBar({ brands, scales, filters, onChange }: FilterBarProps)
 
   return (
     <div className="grid gap-3 rounded-lg border border-white/[0.08] bg-card/85 p-3 shadow-soft sm:grid-cols-2 lg:grid-cols-4">
-      <Select value={filters.brand} onChange={(event) => update("brand", event.target.value)}>
+      <Select
+        id="filter-brand"
+        name="filter-brand"
+        autoComplete="off"
+        value={filters.brand}
+        onChange={(event) => update("brand", event.target.value)}
+      >
         <option value="">Brand</option>
         {brands.map((brand) => (
           <option key={brand.id} value={brand.slug}>
@@ -27,7 +33,13 @@ export function FilterBar({ brands, scales, filters, onChange }: FilterBarProps)
           </option>
         ))}
       </Select>
-      <Select value={filters.scale} onChange={(event) => update("scale", event.target.value)}>
+      <Select
+        id="filter-scale"
+        name="filter-scale"
+        autoComplete="off"
+        value={filters.scale}
+        onChange={(event) => update("scale", event.target.value)}
+      >
         <option value="">Scale</option>
         {scales.map((scale) => (
           <option key={scale.id} value={scale.slug}>
@@ -35,12 +47,24 @@ export function FilterBar({ brands, scales, filters, onChange }: FilterBarProps)
           </option>
         ))}
       </Select>
-      <Select value={filters.stock} onChange={(event) => update("stock", event.target.value)}>
+      <Select
+        id="filter-stock"
+        name="filter-stock"
+        autoComplete="off"
+        value={filters.stock}
+        onChange={(event) => update("stock", event.target.value)}
+      >
         <option value="">Stock</option>
         <option value="true">In stock</option>
         <option value="false">Sold out</option>
       </Select>
-      <Select value={filters.sort} onChange={(event) => update("sort", event.target.value)}>
+      <Select
+        id="filter-sort"
+        name="filter-sort"
+        autoComplete="off"
+        value={filters.sort}
+        onChange={(event) => update("sort", event.target.value)}
+      >
         <option value="newest">Newest</option>
         <option value="price-asc">Price low-high</option>
         <option value="price-desc">Price high-low</option>

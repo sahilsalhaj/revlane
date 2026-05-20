@@ -18,8 +18,8 @@ function portalPathFor(user: User | null) {
 }
 
 export function LoginPage() {
-  const [email, setEmail] = useState("sahil@revlane.in");
-  const [password, setPassword] = useState("sahil123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
@@ -64,18 +64,34 @@ export function LoginPage() {
           </CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={submit}>
-              <Input
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-              <Input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
+              <label className="block space-y-1.5" htmlFor="portal-email">
+                <span className="text-sm font-medium">Email</span>
+                <Input
+                  id="portal-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="seller@revlane.in"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
+              <label className="block space-y-1.5" htmlFor="portal-password">
+                <span className="text-sm font-medium">Password</span>
+                <Input
+                  id="portal-password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
               {message ? <p className="text-sm text-destructive">{message}</p> : null}
               <Button className="w-full" disabled={login.isPending}>
                 <LogIn className="h-4 w-4" />

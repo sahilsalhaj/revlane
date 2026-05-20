@@ -45,8 +45,11 @@ export function Navbar() {
           <div className="relative w-full max-w-xl">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
+              id="desktop-site-search"
+              name="site-search"
               className="border-white/10 bg-muted/55 pl-9"
               placeholder="Search Skyline R34, Porsche, 1:64"
+              autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -77,8 +80,11 @@ export function Navbar() {
         }}
       >
         <Input
+          id="mobile-site-search"
+          name="mobile-site-search"
           className="border-white/10 bg-muted/55"
           placeholder="Search diecast models"
+          autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
