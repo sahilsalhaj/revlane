@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 
 import { Navbar } from "../components/navbar";
 import { ProtectedRoute } from "../components/protected-route";
@@ -15,9 +15,12 @@ const AdminPortal = lazy(() => import("../pages/AdminPortal").then((module) => (
 const LoginPage = lazy(() => import("../pages/LoginPage").then((module) => ({ default: module.LoginPage })));
 
 export function App() {
+  const location = useLocation();
+  const isPortalRoute = ["/login", "/seller", "/admin"].some((path) => location.pathname.startsWith(path));
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
+      {isPortalRoute ? null : <Navbar />}
       <Suspense fallback={<main className="container-pad py-8"><Skeleton className="h-96" /></main>}>
         <Routes>
           <Route path="/" element={<HomePage />} />

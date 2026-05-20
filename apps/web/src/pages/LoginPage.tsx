@@ -8,12 +8,20 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { api, ApiError } from "../lib/api";
+import type { User } from "../lib/types";
 import { useAuthStore } from "../stores/auth-store";
+
+function portalPathFor(user: User | null) {
+  if (user?.role === "admin") return "/admin";
+  if (user?.role === "seller") return "/seller";
+  return "/";
+}
 
 export function LoginPage() {
   const [email, setEmail] = useState("sahil@revlane.in");
   const [password, setPassword] = useState("sahil123");
   const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,11 +34,12 @@ export function LoginPage() {
     },
     onSuccess: (session) => {
       setSession(session.token, session.user);
-      navigate(next, { replace: true });
+      const rolePath = portalPathFor(session.user);
+      navigate(next === rolePath ? next : rolePath, { replace: true });
     }
   });
 
-  if (token) return <Navigate to={next} replace />;
+  if (token) return <Navigate to={portalPathFor(user)} replace />;
 
   const message =
     login.error instanceof ApiError && login.error.status === 401

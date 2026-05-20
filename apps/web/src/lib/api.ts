@@ -67,7 +67,7 @@ export const api = {
     request<Product>(`/seller/products/${productId}`, { method: "PATCH", token, body: JSON.stringify(payload) }),
   deleteSellerProduct: (token: string, productId: string) =>
     request<void>(`/seller/products/${productId}`, { method: "DELETE", token }),
-  uploadSellerProductImages: (token: string, productId: string, files: FileList) => {
+  uploadSellerProductImages: (token: string, productId: string, files: File[] | FileList) => {
     const body = new FormData();
     Array.from(files).forEach((file) => body.append("files", file));
     return request<Product>(`/seller/products/${productId}/images`, { method: "POST", token, body });

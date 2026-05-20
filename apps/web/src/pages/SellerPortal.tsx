@@ -113,7 +113,7 @@ export function SellerPortal() {
     }
   });
   const uploadImages = useMutation({
-    mutationFn: ({ productId, files }: { productId: string; files: FileList }) =>
+    mutationFn: ({ productId, files }: { productId: string; files: File[] }) =>
       api.uploadSellerProductImages(token!, productId, files),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
@@ -134,11 +134,13 @@ export function SellerPortal() {
         title="Seller Portal | RevLane"
         description="Manage diecast inventory, pricing, stock, product images, brands, scales, and seller listings."
       />
-      <main className="container-pad space-y-6 py-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <main className="min-h-screen bg-[#0b0c0f] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-3xl font-semibold">Seller Portal</h1>
-            <p className="text-sm text-muted-foreground">Inventory and pricing tools scoped to your shop.</p>
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">RevLane Seller</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Inventory Dashboard</h1>
+            <p className="text-sm text-muted-foreground">Manage listings, stock, pricing, and product images for your shop.</p>
           </div>
           <Button onClick={() => document.getElementById("seller-product-form")?.scrollIntoView({ behavior: "smooth" })}>
             <PackagePlus className="h-4 w-4" />
@@ -159,7 +161,7 @@ export function SellerPortal() {
         </div>
 
         <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
-          <Card>
+          <Card className="border-white/[0.08] bg-[#111318] shadow-soft">
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle>Inventory</CardTitle>
@@ -178,6 +180,7 @@ export function SellerPortal() {
                       <th>Brand</th>
                       <th>Scale</th>
                       <th>Stock</th>
+                      <th>Images</th>
                       <th>Price</th>
                       <th className="text-right">Actions</th>
                     </tr>
@@ -189,19 +192,26 @@ export function SellerPortal() {
                         <td>{product.brand.name}</td>
                         <td>{product.scale.name}</td>
                         <td><Badge>{product.quantity_remaining}</Badge></td>
+                        <td>{product.images.length}/5</td>
                         <td>{formatMoney(product.price)}</td>
                         <td className="text-right">
                           <div className="flex justify-end gap-1">
-                            <label className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md transition hover:bg-muted">
+                            <label
+                              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md transition hover:bg-muted has-[:disabled]:pointer-events-none has-[:disabled]:opacity-40"
+                              title={product.images.length >= 5 ? "Image limit reached" : "Upload images"}
+                            >
                               <ImagePlus className="h-4 w-4" />
                               <input
                                 className="sr-only"
                                 type="file"
                                 accept="image/png,image/jpeg,image/webp"
                                 multiple
+                                disabled={product.images.length >= 5 || uploadImages.isPending}
                                 onChange={(event) => {
-                                  if (event.target.files?.length) {
-                                    uploadImages.mutate({ productId: product.id, files: event.target.files });
+                                  const selected = Array.from(event.target.files ?? []);
+                                  const remainingSlots = Math.max(0, 5 - product.images.length);
+                                  if (selected.length && remainingSlots) {
+                                    uploadImages.mutate({ productId: product.id, files: selected.slice(0, remainingSlots) });
                                   }
                                   event.currentTarget.value = "";
                                 }}
@@ -231,7 +241,7 @@ export function SellerPortal() {
             </CardContent>
           </Card>
 
-          <Card id="seller-product-form">
+          <Card id="seller-product-form" className="border-white/[0.08] bg-[#111318] shadow-soft">
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <CardTitle>{editingId ? "Edit Product" : "Add Product"}</CardTitle>
@@ -323,6 +333,7 @@ export function SellerPortal() {
             </CardContent>
           </Card>
         </section>
+        </div>
       </main>
     </>
   );
@@ -330,7 +341,7 @@ export function SellerPortal() {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <Card>
+    <Card className="border-white/[0.08] bg-[#111318] shadow-soft">
       <CardHeader>
         <p className="text-sm text-muted-foreground">{label}</p>
         <CardTitle className="text-2xl">{value}</CardTitle>

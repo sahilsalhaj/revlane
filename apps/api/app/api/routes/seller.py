@@ -13,6 +13,7 @@ from app.services.search import build_search_document_text
 from app.services.uploads import save_product_image
 
 router = APIRouter(prefix="/seller", tags=["seller"])
+MAX_PRODUCT_IMAGES = 5
 
 
 def load_product_for_seller(db: Session, product_id: str, seller_id: str) -> Product:
@@ -118,6 +119,8 @@ async def upload_images(
 ) -> Product:
     product = load_product_for_seller(db, product_id, seller.id)
     settings = get_settings()
+    if len(product.images) + len(files) > MAX_PRODUCT_IMAGES:
+        raise HTTPException(status_code=400, detail="A product can have up to 5 images")
     start_order = len(product.images)
     for index, file in enumerate(files, start=start_order):
         url = await save_product_image(file, settings.upload_dir)

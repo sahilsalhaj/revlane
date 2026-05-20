@@ -84,6 +84,22 @@ def test_upload_rejects_spoofed_image_content(client: TestClient, seeded_marketp
     assert response.json()["detail"] == "Uploaded file content does not match a supported image format"
 
 
+def test_upload_rejects_more_than_five_product_images(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+    response = client.post(
+        f"/api/seller/products/{product.id}/images",
+        headers=auth_header(seller),
+        files=[("files", (f"image-{index}.png", png, "image/png")) for index in range(5)],
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "A product can have up to 5 images"
+
+
 def test_admin_can_approve_seller(client: TestClient, seeded_marketplace: dict[str, object]):
     admin = seeded_marketplace["admin"]
     seller = seeded_marketplace["seller"]
