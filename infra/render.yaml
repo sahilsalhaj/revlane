@@ -4,7 +4,7 @@ services:
     env: python
     rootDir: apps/api
     buildCommand: pip install -e .
-    startCommand: bash scripts/render-start.sh
+    startCommand: bash scripts/.sh
     envVars:
       - key: DATABASE_URL
         sync: false
