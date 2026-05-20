@@ -1,0 +1,185 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Settings, Tags, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+
+import { Seo } from "../components/seo";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { api } from "../lib/api";
+import { useAuthStore } from "../stores/auth-store";
+
+export function AdminPortal() {
+  const [settingsDraft, setSettingsDraft] = useState({
+    whatsapp_number: "",
+    whatsapp_message_template: ""
+  });
+  const token = useAuthStore((state) => state.token);
+  const queryClient = useQueryClient();
+  const analyticsQuery = useQuery({
+    queryKey: ["admin-analytics"],
+    queryFn: () => api.adminAnalytics(token!),
+    enabled: Boolean(token)
+  });
+  const sellersQuery = useQuery({
+    queryKey: ["admin-sellers"],
+    queryFn: () => api.adminSellers(token!),
+    enabled: Boolean(token)
+  });
+  const productsQuery = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: () => api.adminProducts(token!),
+    enabled: Boolean(token)
+  });
+  const settingsQuery = useQuery({
+    queryKey: ["admin-settings"],
+    queryFn: () => api.adminSettings(token!),
+    enabled: Boolean(token)
+  });
+  const approveSeller = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "approved" | "rejected" }) =>
+      api.updateSellerApproval(token!, id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-analytics"] });
+    }
+  });
+  const updateSettings = useMutation({
+    mutationFn: () => api.updateAdminSettings(token!, settingsDraft),
+    onSuccess: (settings) => {
+      setSettingsDraft(settings);
+      queryClient.invalidateQueries({ queryKey: ["admin-settings"] });
+    }
+  });
+  const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
+  const scalesQuery = useQuery({ queryKey: ["scales"], queryFn: api.scales });
+  const tagsQuery = useQuery({ queryKey: ["tags"], queryFn: api.tags });
+  const products = productsQuery.data ?? [];
+  const analytics = analyticsQuery.data;
+  const sellers = sellersQuery.data ?? [];
+
+  useEffect(() => {
+    if (settingsQuery.data) {
+      setSettingsDraft(settingsQuery.data);
+    }
+  }, [settingsQuery.data]);
+
+  return (
+    <>
+      <Seo
+        title="Admin Portal | Diecast Reserve"
+        description="Admin controls for sellers, products, marketplace taxonomy, WhatsApp configuration, and analytics."
+      />
+      <main className="container-pad space-y-6 py-8">
+        <div>
+          <h1 className="text-3xl font-semibold">Admin Portal</h1>
+          <p className="text-sm text-muted-foreground">Marketplace operations, taxonomy, and governance.</p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-4">
+          <Metric icon={<Users className="h-4 w-4" />} label="Sellers" value={(analytics?.sellers ?? 0).toString()} />
+          <Metric icon={<CheckCircle2 className="h-4 w-4" />} label="Products" value={(analytics?.products ?? products.length).toString()} />
+          <Metric icon={<Tags className="h-4 w-4" />} label="Brands" value={(brandsQuery.data ?? []).length.toString()} />
+          <Metric icon={<Settings className="h-4 w-4" />} label="Stock" value={(analytics?.total_stock ?? 0).toString()} />
+        </div>
+
+        <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <Card>
+            <CardHeader>
+              <CardTitle>Seller Approvals</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {sellers.map((seller) => (
+                <div key={seller.id} className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
+                  <div>
+                    <p className="font-medium">{seller.full_name}</p>
+                    <p className="text-sm text-muted-foreground">{seller.email}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge>{seller.seller_status}</Badge>
+                    <Button
+                      size="sm"
+                      disabled={approveSeller.isPending}
+                      onClick={() => approveSeller.mutate({ id: seller.id, status: "approved" })}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={approveSeller.isPending}
+                      onClick={() => approveSeller.mutate({ id: seller.id, status: "rejected" })}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>WhatsApp Format</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Input
+                value={settingsDraft.whatsapp_number}
+                onChange={(event) => setSettingsDraft({ ...settingsDraft, whatsapp_number: event.target.value })}
+              />
+              <textarea
+                className="min-h-36 w-full rounded-md border border-border bg-[#0c0d10] p-3 text-sm outline-none focus:border-accent"
+                value={settingsDraft.whatsapp_message_template}
+                onChange={(event) =>
+                  setSettingsDraft({ ...settingsDraft, whatsapp_message_template: event.target.value })
+                }
+              />
+              {updateSettings.error ? <p className="text-sm text-destructive">Settings could not be saved.</p> : null}
+              <Button className="w-full" disabled={updateSettings.isPending} onClick={() => updateSettings.mutate()}>
+                Save Settings
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-3">
+          <Taxonomy title="Brands" items={(brandsQuery.data ?? []).map((brand) => brand.name)} />
+          <Taxonomy title="Scales" items={(scalesQuery.data ?? []).map((scale) => scale.name)} />
+          <Taxonomy title="Tags" items={(tagsQuery.data ?? []).map((tag) => tag.name)} />
+        </section>
+      </main>
+    </>
+  );
+}
+
+function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="mb-3 text-accent">{icon}</div>
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <CardTitle className="text-2xl">{value}</CardTitle>
+      </CardHeader>
+    </Card>
+  );
+}
+
+function Taxonomy({ title, items }: { title: string; items: string[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Input placeholder={`Add ${title.toLowerCase()}`} />
+        <div className="flex flex-wrap gap-2">
+          {items.map((item) => (
+            <Badge key={item}>{item}</Badge>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

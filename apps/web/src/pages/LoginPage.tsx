@@ -1,0 +1,81 @@
+import { useMutation } from "@tanstack/react-query";
+import { LogIn } from "lucide-react";
+import { FormEvent, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+
+import { Seo } from "../components/seo";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { api, ApiError } from "../lib/api";
+import { useAuthStore } from "../stores/auth-store";
+
+export function LoginPage() {
+  const [email, setEmail] = useState("seller@diecast.local");
+  const [password, setPassword] = useState("seller123");
+  const token = useAuthStore((state) => state.token);
+  const setSession = useAuthStore((state) => state.setSession);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const next = new URLSearchParams(location.search).get("next") ?? "/";
+  const login = useMutation({
+    mutationFn: async () => {
+      const auth = await api.login(email, password);
+      const user = await api.me(auth.access_token);
+      return { token: auth.access_token, user };
+    },
+    onSuccess: (session) => {
+      setSession(session.token, session.user);
+      navigate(next, { replace: true });
+    }
+  });
+
+  if (token) return <Navigate to={next} replace />;
+
+  const message =
+    login.error instanceof ApiError && login.error.status === 401
+      ? "Invalid email or password."
+      : login.error
+        ? "Login failed. Check the API server and try again."
+        : null;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    login.mutate();
+  }
+
+  return (
+    <>
+      <Seo title="Login | Diecast Reserve" description="Secure seller and admin login." />
+      <main className="container-pad flex min-h-[calc(100vh-64px)] items-center justify-center py-8">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-2xl">Portal Login</CardTitle>
+            <p className="text-sm text-muted-foreground">Use your seller or admin account.</p>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-4" onSubmit={submit}>
+              <Input
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              {message ? <p className="text-sm text-destructive">{message}</p> : null}
+              <Button className="w-full" disabled={login.isPending}>
+                <LogIn className="h-4 w-4" />
+                Sign In
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
+    </>
+  );
+}

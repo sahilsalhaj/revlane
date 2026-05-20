@@ -1,0 +1,49 @@
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
+
+import { Navbar } from "../components/navbar";
+import { ProtectedRoute } from "../components/protected-route";
+import { Skeleton } from "../components/ui/skeleton";
+import { HomePage } from "../pages/HomePage";
+import { NotFoundPage } from "../pages/NotFoundPage";
+
+const SearchPage = lazy(() => import("../pages/SearchPage").then((module) => ({ default: module.SearchPage })));
+const ProductPage = lazy(() => import("../pages/ProductPage").then((module) => ({ default: module.ProductPage })));
+const CartPage = lazy(() => import("../pages/CartPage").then((module) => ({ default: module.CartPage })));
+const SellerPortal = lazy(() => import("../pages/SellerPortal").then((module) => ({ default: module.SellerPortal })));
+const AdminPortal = lazy(() => import("../pages/AdminPortal").then((module) => ({ default: module.AdminPortal })));
+const LoginPage = lazy(() => import("../pages/LoginPage").then((module) => ({ default: module.LoginPage })));
+
+export function App() {
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <Navbar />
+      <Suspense fallback={<main className="container-pad py-8"><Skeleton className="h-96" /></main>}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/products/:slug" element={<ProductPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/seller"
+            element={
+              <ProtectedRoute role="seller">
+                <SellerPortal />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute role="admin">
+                <AdminPortal />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </div>
+  );
+}

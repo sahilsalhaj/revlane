@@ -1,0 +1,134 @@
+import { useQuery } from "@tanstack/react-query";
+import { ZoomIn } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+
+import { ProductCard } from "../components/product-card";
+import { Seo } from "../components/seo";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Skeleton } from "../components/ui/skeleton";
+import { api } from "../lib/api";
+import { formatMoney } from "../lib/utils";
+import { useCartStore } from "../stores/cart-store";
+
+export function ProductPage() {
+  const { slug = "" } = useParams();
+  const add = useCartStore((state) => state.add);
+  const [activeImage, setActiveImage] = useState(0);
+  const productQuery = useQuery({ queryKey: ["product", slug], queryFn: () => api.product(slug) });
+  const productsQuery = useQuery({ queryKey: ["products"], queryFn: () => api.products() });
+  const product = productQuery.data;
+  const related = useMemo(() => {
+    if (!product) return [];
+    return (productsQuery.data?.items ?? [])
+      .filter((item) => item.id !== product.id && item.brand.slug === product.brand.slug)
+      .slice(0, 3);
+  }, [product, productsQuery.data?.items]);
+
+  if (productQuery.isLoading) {
+    return <main className="container-pad py-8"><Skeleton className="h-[560px]" /></main>;
+  }
+
+  if (productQuery.isError || !product) {
+    return (
+      <main className="container-pad flex min-h-[50vh] flex-col justify-center gap-2 py-8">
+        <h1 className="text-2xl font-semibold">Product unavailable</h1>
+        <p className="text-muted-foreground">This listing could not be loaded.</p>
+      </main>
+    );
+  }
+
+  const image = product.images[activeImage] ?? product.images[0];
+
+  return (
+    <>
+      <Seo
+        title={`${product.name} | Diecast Reserve`}
+        description={product.description}
+        image={image?.url}
+      />
+      <main className="container-pad space-y-12 py-8">
+        <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+          <section className="space-y-3">
+            <div className="group relative overflow-hidden rounded-lg border border-border bg-card">
+              <img
+                src={image?.url}
+                alt={image?.alt_text ?? product.name}
+                className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.035]"
+              />
+              <div className="absolute right-3 top-3 rounded-md bg-background/80 p-2 backdrop-blur">
+                <ZoomIn className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="flex gap-3 overflow-x-auto">
+              {product.images.map((item, index) => (
+                <button
+                  key={item.id}
+                  className="h-20 w-24 shrink-0 overflow-hidden rounded-md border border-border data-[active=true]:border-accent"
+                  data-active={index === activeImage}
+                  onClick={() => setActiveImage(index)}
+                >
+                  <img src={item.url} alt={item.alt_text} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-6">
+            <div className="flex flex-wrap gap-2">
+              <Badge>{product.brand.name}</Badge>
+              <Badge>{product.scale.name}</Badge>
+              <Badge>{product.condition}</Badge>
+            </div>
+            <div className="space-y-3">
+              <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{product.name}</h1>
+              <p className="text-muted-foreground">{product.description}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Price</p>
+                <p className="text-2xl font-semibold">{formatMoney(product.price)}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Stock</p>
+                <p className="text-2xl font-semibold">{product.quantity_remaining} left</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Opening parts</p>
+                <p className="font-medium">{product.opening_parts_info ?? "Not specified"}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Tags</p>
+                <p className="font-medium">{product.tags.map((tag) => tag.name).join(", ")}</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                className="flex-1"
+                disabled={product.quantity_remaining <= 0}
+                onClick={() => add(product)}
+              >
+                Add to Cart
+              </Button>
+              <Button asChild variant="outline" className="flex-1">
+                <Link to="/cart">Checkout on WhatsApp</Link>
+              </Button>
+            </div>
+          </section>
+        </div>
+
+        {related.length ? (
+          <section className="space-y-5">
+            <h2 className="text-2xl font-semibold">Related Products</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </main>
+    </>
+  );
+}

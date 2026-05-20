@@ -1,0 +1,226 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PackagePlus, Pencil, Search, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { Seo } from "../components/seo";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Select } from "../components/ui/select";
+import { api } from "../lib/api";
+import { formatMoney } from "../lib/utils";
+import { useAuthStore } from "../stores/auth-store";
+
+export function SellerPortal() {
+  const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState({
+    name: "",
+    slug: "",
+    brand_id: "",
+    scale_id: "",
+    price: "",
+    quantity_remaining: "1",
+    condition: "New boxed",
+    seller_internal_tag: ""
+  });
+  const token = useAuthStore((state) => state.token);
+  const queryClient = useQueryClient();
+  const productsQuery = useQuery({
+    queryKey: ["seller-products"],
+    queryFn: () => api.sellerProducts(token!),
+    enabled: Boolean(token)
+  });
+  const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
+  const scalesQuery = useQuery({ queryKey: ["scales"], queryFn: api.scales });
+  const createProduct = useMutation({
+    mutationFn: () =>
+      api.createSellerProduct(token!, {
+        ...draft,
+        slug: draft.slug || draft.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+        description: `${draft.name} listed by your shop with verified stock and collector condition notes.`,
+        price: Number(draft.price || 0),
+        quantity_remaining: Number(draft.quantity_remaining || 0),
+        tag_ids: [],
+        is_featured: false,
+        is_active: true
+      }),
+    onSuccess: () => {
+      setDraft({
+        name: "",
+        slug: "",
+        brand_id: brandsQuery.data?.[0]?.id ?? "",
+        scale_id: scalesQuery.data?.[0]?.id ?? "",
+        price: "",
+        quantity_remaining: "1",
+        condition: "New boxed",
+        seller_internal_tag: ""
+      });
+      queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+    }
+  });
+  const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
+  const filtered = useMemo(
+    () => products.filter((product) => product.name.toLowerCase().includes(query.toLowerCase())),
+    [products, query]
+  );
+
+  return (
+    <>
+      <Seo
+        title="Seller Portal | Diecast Reserve"
+        description="Manage diecast inventory, pricing, stock, product images, brands, scales, and seller listings."
+      />
+      <main className="container-pad space-y-6 py-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="text-3xl font-semibold">Seller Portal</h1>
+            <p className="text-sm text-muted-foreground">Inventory and pricing tools scoped to your shop.</p>
+          </div>
+          <Button onClick={() => document.getElementById("seller-product-form")?.scrollIntoView({ behavior: "smooth" })}>
+            <PackagePlus className="h-4 w-4" />
+            New Product
+          </Button>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <Metric label="Active products" value={products.length.toString()} />
+          <Metric
+            label="Total stock"
+            value={products.reduce((sum, product) => sum + product.quantity_remaining, 0).toString()}
+          />
+          <Metric
+            label="Inventory value"
+            value={formatMoney(products.reduce((sum, product) => sum + Number(product.price) * product.quantity_remaining, 0))}
+          />
+        </div>
+
+        <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle>Inventory</CardTitle>
+                <div className="relative w-full sm:w-72">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-sm">
+                  <thead className="text-left text-muted-foreground">
+                    <tr>
+                      <th className="py-3">Product</th>
+                      <th>Brand</th>
+                      <th>Scale</th>
+                      <th>Stock</th>
+                      <th>Price</th>
+                      <th className="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((product) => (
+                      <tr key={product.id} className="border-t border-border">
+                        <td className="max-w-72 truncate py-4 font-medium">{product.name}</td>
+                        <td>{product.brand.name}</td>
+                        <td>{product.scale.name}</td>
+                        <td><Badge>{product.quantity_remaining}</Badge></td>
+                        <td>{formatMoney(product.price)}</td>
+                        <td className="text-right">
+                          <Button variant="ghost" size="icon"><Pencil className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4" /></Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card id="seller-product-form">
+            <CardHeader>
+              <CardTitle>Add Product</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Input
+                placeholder="Product name"
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              />
+              <Input
+                placeholder="SEO slug"
+                value={draft.slug}
+                onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
+              />
+              <Select
+                value={draft.brand_id}
+                onChange={(event) => setDraft({ ...draft, brand_id: event.target.value })}
+              >
+                <option value="">Brand</option>
+                {(brandsQuery.data ?? []).map((brand) => (
+                  <option key={brand.id} value={brand.id}>{brand.name}</option>
+                ))}
+              </Select>
+              <Select
+                value={draft.scale_id}
+                onChange={(event) => setDraft({ ...draft, scale_id: event.target.value })}
+              >
+                <option value="">Scale</option>
+                {(scalesQuery.data ?? []).map((scale) => (
+                  <option key={scale.id} value={scale.id}>{scale.name}</option>
+                ))}
+              </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  placeholder="Price"
+                  inputMode="numeric"
+                  value={draft.price}
+                  onChange={(event) => setDraft({ ...draft, price: event.target.value })}
+                />
+                <Input
+                  placeholder="Stock"
+                  inputMode="numeric"
+                  value={draft.quantity_remaining}
+                  onChange={(event) => setDraft({ ...draft, quantity_remaining: event.target.value })}
+                />
+              </div>
+              <Input
+                placeholder="Condition"
+                value={draft.condition}
+                onChange={(event) => setDraft({ ...draft, condition: event.target.value })}
+              />
+              <Input
+                placeholder="Internal tag"
+                value={draft.seller_internal_tag}
+                onChange={(event) => setDraft({ ...draft, seller_internal_tag: event.target.value })}
+              />
+              {createProduct.error ? (
+                <p className="text-sm text-destructive">Product could not be saved. Check required fields.</p>
+              ) : null}
+              <Button
+                className="w-full"
+                disabled={!draft.name || !draft.brand_id || !draft.scale_id || createProduct.isPending}
+                onClick={() => createProduct.mutate()}
+              >
+                Save Product
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
+      </main>
+    </>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <CardTitle className="text-2xl">{value}</CardTitle>
+      </CardHeader>
+    </Card>
+  );
+}

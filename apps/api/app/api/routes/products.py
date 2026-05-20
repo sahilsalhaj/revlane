@@ -1,0 +1,150 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import Select, func, or_, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.db.session import get_db
+from app.models.catalog import Brand, Scale, Tag
+from app.models.product import Product
+from app.schemas.product import ProductListResponse, ProductOut
+from app.services.search import SearchDocument, normalize_query, rank_documents, tokenize
+
+router = APIRouter(tags=["products"])
+
+
+def product_options():
+    return (
+        selectinload(Product.brand),
+        selectinload(Product.scale),
+        selectinload(Product.tags),
+        selectinload(Product.images),
+    )
+
+
+def apply_product_filters(
+    statement: Select[tuple[Product]],
+    brand: str | None,
+    scale: str | None,
+    condition: str | None,
+    in_stock: bool | None,
+    tags: list[str],
+    min_price: float | None,
+    max_price: float | None,
+) -> Select[tuple[Product]]:
+    statement = statement.where(Product.is_active.is_(True))
+    if brand:
+        statement = statement.join(Product.brand).where(Brand.slug == brand)
+    if scale:
+        statement = statement.join(Product.scale).where(Scale.slug == scale)
+    if condition:
+        statement = statement.where(Product.condition == condition)
+    if in_stock is True:
+        statement = statement.where(Product.quantity_remaining > 0)
+    if in_stock is False:
+        statement = statement.where(Product.quantity_remaining == 0)
+    if min_price is not None:
+        statement = statement.where(Product.price >= min_price)
+    if max_price is not None:
+        statement = statement.where(Product.price <= max_price)
+    if tags:
+        statement = statement.join(Product.tags).where(Tag.slug.in_(tags)).group_by(Product.id)
+    return statement
+
+
+@router.get("/products", response_model=ProductListResponse)
+def list_products(
+    brand: str | None = None,
+    scale: str | None = None,
+    condition: str | None = None,
+    in_stock: bool | None = None,
+    tags: list[str] = Query(default_factory=list),
+    min_price: float | None = None,
+    max_price: float | None = None,
+    limit: int = Query(default=24, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> ProductListResponse:
+    statement = apply_product_filters(
+        select(Product).options(*product_options()),
+        brand,
+        scale,
+        condition,
+        in_stock,
+        tags,
+        min_price,
+        max_price,
+    ).order_by(Product.is_featured.desc(), Product.created_at.desc())
+    total_statement = statement.with_only_columns(func.count()).order_by(None)
+    total = db.scalar(total_statement) or 0
+    products = list(db.scalars(statement.limit(limit).offset(offset)).unique())
+    return ProductListResponse(items=products, total=total)
+
+
+@router.get("/products/{slug}", response_model=ProductOut)
+def get_product(slug: str, db: Session = Depends(get_db)) -> Product:
+    product = db.scalar(
+        select(Product).options(*product_options()).where(Product.slug == slug, Product.is_active.is_(True))
+    )
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
+
+
+@router.get("/search", response_model=ProductListResponse)
+def search_products(
+    q: str,
+    brand: str | None = None,
+    scale: str | None = None,
+    condition: str | None = None,
+    in_stock: bool | None = None,
+    tags: list[str] = Query(default_factory=list),
+    min_price: float | None = None,
+    max_price: float | None = None,
+    limit: int = Query(default=24, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> ProductListResponse:
+    statement = apply_product_filters(
+        select(Product).options(*product_options()),
+        brand,
+        scale,
+        condition,
+        in_stock,
+        tags,
+        min_price,
+        max_price,
+    )
+    normalized = normalize_query(q)
+    query_tokens = tokenize(q)
+    search_clauses = [Product.search_document.ilike(f"%{normalized}%")] if normalized else []
+    search_clauses.extend(Product.search_document.ilike(f"%{token}%") for token in query_tokens)
+    ordered_statement = statement.order_by(Product.is_featured.desc(), Product.updated_at.desc()).limit(500)
+    if search_clauses:
+        narrowed = ordered_statement.where(or_(*search_clauses))
+        candidates = list(db.scalars(narrowed).unique())
+        if len(candidates) < limit:
+            candidate_map = {product.id: product for product in candidates}
+            for product in db.scalars(ordered_statement).unique():
+                candidate_map.setdefault(product.id, product)
+                if len(candidate_map) >= 500:
+                    break
+            candidates = list(candidate_map.values())
+    else:
+        candidates = list(db.scalars(ordered_statement).unique())
+    docs = [
+        SearchDocument(
+            id=product.id,
+            name=product.name,
+            slug=product.slug,
+            description=product.description,
+            brand=product.brand.name,
+            scale=product.scale.name,
+            tags=[tag.name for tag in product.tags],
+            seller_internal_tag=product.seller_internal_tag,
+            price=product.price,
+            quantity_remaining=product.quantity_remaining,
+        )
+        for product in candidates
+    ]
+    ranked_ids = [doc.id for doc, _score in rank_documents(q, docs)]
+    product_map = {product.id: product for product in candidates}
+    ranked_products = [product_map[product_id] for product_id in ranked_ids[:limit]]
+    return ProductListResponse(items=ranked_products, total=len(ranked_ids))

@@ -1,0 +1,100 @@
+from fastapi.testclient import TestClient
+
+from app.models.user import User
+from conftest import auth_header
+
+
+def test_admin_routes_reject_missing_seller_and_tampered_tokens(
+    client: TestClient, seeded_marketplace: dict[str, object]
+):
+    seller = seeded_marketplace["seller"]
+    assert isinstance(seller, User)
+
+    assert client.get("/api/admin/analytics").status_code == 401
+    assert client.get("/api/admin/analytics", headers=auth_header(seller)).status_code == 403
+    assert client.get("/api/admin/analytics", headers={"Authorization": "Bearer tampered.token"}).status_code == 401
+
+
+def test_seller_cannot_modify_another_sellers_product(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    other_product = seeded_marketplace["other_product"]
+    assert isinstance(seller, User)
+
+    response = client.patch(
+        f"/api/seller/products/{other_product.id}",
+        headers=auth_header(seller),
+        json={"price": "999.00"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_seller_create_product_rejects_invalid_payload(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    brand = seeded_marketplace["brand"]
+    scale = seeded_marketplace["scale"]
+    assert isinstance(seller, User)
+
+    response = client.post(
+        "/api/seller/products",
+        headers=auth_header(seller),
+        json={
+            "name": "Bad Price Model",
+            "slug": "bad-price-model",
+            "description": "This payload should fail because price is negative.",
+            "brand_id": brand.id,
+            "scale_id": scale.id,
+            "price": "-1",
+            "quantity_remaining": 1,
+            "condition": "New",
+            "tag_ids": [],
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_upload_rejects_non_image_content_type(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    response = client.post(
+        f"/api/seller/products/{product.id}/images",
+        headers=auth_header(seller),
+        files={"files": ("bad.txt", b"not image data", "text/plain")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Only JPG, PNG, and WebP images are allowed"
+
+
+def test_upload_rejects_spoofed_image_content(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    response = client.post(
+        f"/api/seller/products/{product.id}/images",
+        headers=auth_header(seller),
+        files={"files": ("fake.png", b"not actually a png", "image/png")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Uploaded file content does not match a supported image format"
+
+
+def test_admin_can_approve_seller(client: TestClient, seeded_marketplace: dict[str, object]):
+    admin = seeded_marketplace["admin"]
+    seller = seeded_marketplace["seller"]
+    assert isinstance(admin, User)
+    assert isinstance(seller, User)
+
+    response = client.patch(
+        f"/api/admin/sellers/{seller.id}/approval",
+        headers=auth_header(admin),
+        json={"seller_status": "rejected"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["seller_status"] == "rejected"
