@@ -3,8 +3,8 @@ services:
     name: diecast-marketplace-api
     env: python
     rootDir: apps/api
-    buildCommand: pip install -e .
-    startCommand: bash scripts/.sh
+    buildCommand: python -m pip install --upgrade pip setuptools wheel && python -m pip install -e .
+    startCommand: bash scripts/render-start.sh
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -16,3 +16,5 @@ services:
         sync: false
       - key: UPLOAD_DIR
         sync: false
+      - key: PYTHON_VERSION
+        value: 3.12.7

@@ -20,7 +20,7 @@ VITE_WHATSAPP_NUMBER=917975897308
 Build command:
 
 ```bash
-pip install -e .
+python -m pip install --upgrade pip setuptools wheel && python -m pip install -e .
 ```
 
 Start command:
@@ -45,24 +45,18 @@ Environment:
 JWT_SECRET=change-me
 BACKEND_CORS_ORIGINS=https://revlane.pages.dev
 WHATSAPP_NUMBER=917975897308
-DATABASE_URL=sqlite:////var/data/revlane.db
-UPLOAD_DIR=/var/data/uploads
-```
-
-For the current SQLite MVP on Render, attach a persistent disk mounted at `/var/data`.
-Only paths under that mount survive deploys and restarts, so both `DATABASE_URL` and
-`UPLOAD_DIR` should point there. Without a disk, SQLite and uploaded files are recreated on
-deploy; the seed products will come back, but seller-created data and uploads will not persist.
-Keep migrations in the start command for SQLite-on-disk deployments because Render pre-deploy
-commands run on a separate instance and cannot access attached persistent disks.
-
-For PostgreSQL instead, set `DATABASE_URL` to a managed Postgres URL such as:
-
-```env
 DATABASE_URL=postgresql+psycopg://user:password@host:5432/db
+UPLOAD_DIR=uploads
+PYTHON_VERSION=3.12.7
 ```
 
-Use a standard PostgreSQL connection string. The app uses portable SQLAlchemy models and Alembic migrations, so Neon and Supabase both work without provider-specific changes.
+Use the Supabase pooler or direct database URL. The app normalizes `postgres://` and
+`postgresql://` URLs to SQLAlchemy's `postgresql+psycopg://` driver form because the project
+ships with psycopg v3.
+
+`UPLOAD_DIR=uploads` is enough for the seeded product images because the start script recreates
+them on every deploy. Seller-uploaded files are still local filesystem-backed and should move to
+object storage before relying on uploaded media as durable production data.
 
 ## Frontend Production Environment
 
