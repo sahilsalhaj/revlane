@@ -65,6 +65,14 @@ test.beforeEach(async ({ page }) => {
 test("homepage renders core collector UI", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "REVLANE" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "REVLANE home" }).locator("img")).toHaveAttribute(
+    "src",
+    "/assets/revlane-logo.png"
+  );
+  await expect(page.getByRole("img", { name: "RevLane cinematic diecast collector scene" })).toHaveAttribute(
+    "src",
+    "/assets/revlane-hero.jpeg"
+  );
   await expect(page.getByText("Featured Products")).toBeVisible();
   await expect(page.getByText("Featured drop")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Mazda RX7 with Han's Figure", exact: true })).toBeVisible();
@@ -72,6 +80,13 @@ test("homepage renders core collector UI", async ({ page }) => {
   await expect(page.getByRole("link", { name: /admin/i })).toHaveCount(0);
   await expect(page.getByLabel("Cart")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("favicon and app icons are wired for production", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="manifest"][href="/site.webmanifest"]')).toHaveCount(1);
 });
 
 test("mobile product gallery stays stable with many images", async ({ page }) => {

@@ -1,0 +1,21 @@
+{
+  "name": "RevLane",
+  "short_name": "RevLane",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "theme_color": "#08090a",
+  "background_color": "#08090a",
+  "display": "standalone"
+}

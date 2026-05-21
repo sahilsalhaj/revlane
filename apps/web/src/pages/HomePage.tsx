@@ -72,13 +72,19 @@ export function HomePage() {
               </div>
             </div>
           </div>
-          <div className="relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
+          <div className="relative aspect-[1600/1163] min-w-0 overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
             <img
-              src="/assets/diecast-r34.png"
-              alt="Premium diecast car"
-              className="aspect-[4/3] h-full w-full object-cover"
+              src="/assets/revlane-hero.jpeg"
+              alt="RevLane cinematic diecast collector scene"
+              width={1600}
+              height={1163}
+              className="h-full w-full object-cover object-center"
               loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              sizes="(min-width: 1024px) 49vw, calc(100vw - 2rem)"
             />
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_58%,rgba(0,0,0,0.3)_100%)]" />
           </div>
         </div>
       </section>

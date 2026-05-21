@@ -45,12 +45,26 @@ export function Navbar() {
             <NavLink to="/search">Browse</NavLink>
           </Button>
         </nav>
-        <Link to="/" className="min-w-0 text-center leading-none" aria-label="REVLANE home">
-          <span className="block font-display text-base font-semibold tracking-[0.18em] text-foreground sm:text-lg">
-            REVLANE
-          </span>
-          <span className="mt-1 hidden text-[10px] uppercase tracking-[0.22em] text-muted-foreground sm:block">
-            Collector Network
+        <Link
+          to="/"
+          className="flex min-w-0 items-center justify-center gap-2 text-center leading-none sm:gap-3"
+          aria-label="REVLANE home"
+        >
+          <img
+            src="/assets/revlane-logo.png"
+            alt=""
+            width={682}
+            height={630}
+            className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11"
+            decoding="async"
+          />
+          <span className="min-w-0">
+            <span className="block font-display text-sm font-semibold tracking-[0.16em] text-foreground sm:text-lg sm:tracking-[0.18em]">
+              REVLANE
+            </span>
+            <span className="mt-1 hidden text-[10px] uppercase tracking-[0.22em] text-muted-foreground sm:block">
+              Collector Network
+            </span>
           </span>
         </Link>
         <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-2">
