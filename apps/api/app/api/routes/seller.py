@@ -47,8 +47,10 @@ def unique_product_slug(db: Session, value: str, product_id: str | None = None) 
 def apply_product_payload(db: Session, product: Product, payload: ProductCreate | ProductUpdate) -> None:
     data = payload.model_dump(exclude_unset=True)
     tag_ids = data.pop("tag_ids", None)
+    data.pop("is_featured", None)
     if isinstance(payload, ProductCreate):
         data.setdefault("condition", "New")
+        data["is_featured"] = False
     if data.get("slug") is None:
         data.pop("slug", None)
     if "slug" in data:

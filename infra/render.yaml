@@ -5,6 +5,10 @@ services:
     rootDir: apps/api
     buildCommand: python -m pip install --upgrade pip setuptools wheel && python -m pip install -e .
     startCommand: bash scripts/render-start.sh
+    disk:
+      name: revlane-uploads
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -15,6 +19,6 @@ services:
       - key: WHATSAPP_NUMBER
         sync: false
       - key: UPLOAD_DIR
-        sync: false
+        value: /var/data/uploads
       - key: PYTHON_VERSION
         value: 3.12.7

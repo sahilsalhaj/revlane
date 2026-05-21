@@ -70,7 +70,7 @@ npm run dev
 Default launch seed logins:
 
 - Admin: `admin@revlane.in` / `admin123`
-- Sahil: `sahil@revlane.in` / `sahil123`
+- Sahil: `sahil@revlane.in` / `Sahil786#`
 - Mahadev: `mahadev@revlane.in` / `mahadev123`
 
 ## Verification

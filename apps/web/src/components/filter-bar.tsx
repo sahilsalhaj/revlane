@@ -19,25 +19,20 @@ type FilterBarProps = {
 export function FilterBar({ brands, vehicleBrands, scales, filters, onChange }: FilterBarProps) {
   const update = (key: keyof FilterBarProps["filters"], value: string) =>
     onChange({ ...filters, [key]: value } as FilterBarProps["filters"]);
+  const brandOptions = brands.map((brand) => ({ value: brand.slug, label: brand.name }));
   const vehicleOptions = vehicleBrands.map((brand) => ({ value: brand.slug, label: brand.name }));
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-white/[0.08] bg-card/85 p-3 shadow-soft sm:flex-row sm:flex-wrap">
       <div className="min-w-0 flex-1 sm:min-w-[160px]">
-        <Select
+        <SearchableSelect
           id="filter-brand"
           name="filter-brand"
-          autoComplete="off"
+          placeholder="Any Diecast Brand"
           value={filters.brand}
-          onChange={(event) => update("brand", event.target.value)}
-        >
-          <option value="">Any Diecast Brand</option>
-          {brands.map((brand) => (
-            <option key={brand.id} value={brand.slug}>
-              {brand.name}
-            </option>
-          ))}
-        </Select>
+          options={[{ value: "", label: "Any Diecast Brand" }, ...brandOptions]}
+          onChange={(value) => update("brand", value)}
+        />
       </div>
       <div className="min-w-0 flex-1 sm:min-w-[180px]">
         <SearchableSelect

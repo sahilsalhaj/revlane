@@ -17,7 +17,7 @@ RevLane is ready as a local-first premium diecast storefront MVP for tomorrow's 
 
 ## Seeded Sellers
 
-- Sahil: `sahil@revlane.in` / `sahil123`
+- Sahil: `sahil@revlane.in` / `Sahil786#`
 - Mahadev: `mahadev@revlane.in` / `mahadev123`
 - Admin: `admin@revlane.in` / `admin123`
 

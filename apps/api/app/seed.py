@@ -4,7 +4,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from app.catalog_data import VEHICLE_BRANDS
+from app.catalog_data import DIECAST_BRANDS, VEHICLE_BRANDS
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
@@ -15,6 +15,8 @@ from app.models.user import SellerProfile, User
 from app.services.search import build_search_document_text
 from app.services.uploads import register_seed_product_image
 from app.services.whatsapp import DEFAULT_TEMPLATE
+
+SAHIL_SELLER_PASSWORD = "Sahil786#"
 
 
 def slugify(value: str) -> str:
@@ -144,18 +146,7 @@ def run() -> None:
     sample_dir = Path(__file__).parent / "sample_images"
     db = SessionLocal()
     try:
-        brands = upsert_catalog(
-            db,
-            Brand,
-            [
-                ("Inno64", "inno64"),
-                ("TimeMicro", "timemicro"),
-                ("Maisto", "maisto"),
-                ("Ignition Model", "ignition-model"),
-                ("MINI GT", "mini-gt"),
-                ("Tarmac Works", "tarmac-works"),
-            ],
-        )
+        brands = upsert_catalog(db, Brand, DIECAST_BRANDS)
         vehicle_brands = upsert_catalog(db, VehicleBrand, VEHICLE_BRANDS)
         scales = upsert_catalog(db, Scale, [("1:64", "1-64"), ("1:18", "1-18"), ("1:43", "1-43")])
         tags = upsert_catalog(
@@ -189,7 +180,7 @@ def run() -> None:
             admin.seller_status = "approved"
             admin.is_active = True
 
-        sahil = upsert_seller(db, "sahil@revlane.in", "Sahil", "sahil123", "Sahil Collectibles", "SAH")
+        sahil = upsert_seller(db, "sahil@revlane.in", "Sahil", SAHIL_SELLER_PASSWORD, "Sahil Collectibles", "SAH")
         mahadev = upsert_seller(db, "mahadev@revlane.in", "Mahadev", "mahadev123", "Mahadev Models", "MHD")
         db.flush()
 

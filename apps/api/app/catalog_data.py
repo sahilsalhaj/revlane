@@ -1,3 +1,19 @@
+DIECAST_BRANDS: list[tuple[str, str]] = [
+    ("Inno64", "inno64"),
+    ("TimeMicro", "timemicro"),
+    ("Maisto", "maisto"),
+    ("Ignition Model", "ignition-model"),
+    ("MINI GT", "mini-gt"),
+    ("Tarmac Works", "tarmac-works"),
+    ("MJ Models", "mj-models"),
+    ("Supcar", "supcar"),
+    ("PGM", "pgm"),
+    ("MotorHelix", "motorhelix"),
+    ("Street Buster", "street-buster"),
+    ("Demon King", "demon-king"),
+]
+
+
 VEHICLE_BRANDS: list[tuple[str, str]] = [
     ("Acura", "acura"),
     ("Alfa Romeo", "alfa-romeo"),

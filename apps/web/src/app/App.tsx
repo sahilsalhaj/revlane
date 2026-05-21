@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { Footer } from "../components/footer";
 import { Navbar } from "../components/navbar";
 import { ProtectedRoute } from "../components/protected-route";
+import { ScrollRestoration } from "../components/scroll-restoration";
 import { Skeleton } from "../components/ui/skeleton";
 import { HomePage } from "../pages/HomePage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -21,6 +22,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <ScrollRestoration />
       {isPortalRoute ? null : <Navbar />}
       <Suspense fallback={<main className="container-pad py-8"><Skeleton className="h-96" /></main>}>
         <Routes>

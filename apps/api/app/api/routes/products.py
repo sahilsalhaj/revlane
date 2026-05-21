@@ -130,8 +130,12 @@ def search_products(
         )
         return ProductListResponse(items=products, total=total)
 
-    search_clauses = [Product.search_document.ilike(f"%{normalized}%")] if normalized else []
-    search_clauses.extend(Product.search_document.ilike(f"%{token}%") for token in query_tokens)
+    candidate_terms = []
+    if len(normalized) >= 2:
+        candidate_terms.append(normalized)
+    candidate_terms.extend(token for token in query_tokens if len(token) >= 2)
+    candidate_terms = list(dict.fromkeys(candidate_terms))
+    search_clauses = [Product.search_document.ilike(f"%{term}%") for term in candidate_terms]
     ordered_statement = statement.order_by(Product.is_featured.desc(), Product.updated_at.desc()).limit(500)
     candidates = list(db.scalars(ordered_statement.where(or_(*search_clauses))).unique()) if search_clauses else []
     docs = [

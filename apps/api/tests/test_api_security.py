@@ -54,6 +54,42 @@ def test_seller_create_product_rejects_invalid_payload(client: TestClient, seede
     assert response.status_code == 422
 
 
+def test_seller_cannot_self_feature_products(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    brand = seeded_marketplace["brand"]
+    vehicle_brand = seeded_marketplace["vehicle_brand"]
+    scale = seeded_marketplace["scale"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    created = client.post(
+        "/api/seller/products",
+        headers=auth_header(seller),
+        json={
+            "name": "Seller Featured Attempt",
+            "description": "Seller should not be able to promote this listing.",
+            "brand_id": brand.id,
+            "vehicle_brand_id": vehicle_brand.id,
+            "scale_id": scale.id,
+            "price": "1200.00",
+            "quantity_remaining": 1,
+            "opening_parts_info": "No",
+            "tag_ids": [],
+            "is_featured": True,
+        },
+    )
+    updated = client.patch(
+        f"/api/seller/products/{product.id}",
+        headers=auth_header(seller),
+        json={"is_featured": True},
+    )
+
+    assert created.status_code == 201
+    assert created.json()["is_featured"] is False
+    assert updated.status_code == 200
+    assert updated.json()["is_featured"] is False
+
+
 def test_upload_rejects_non_image_content_type(client: TestClient, seeded_marketplace: dict[str, object]):
     seller = seeded_marketplace["seller"]
     product = seeded_marketplace["product"]

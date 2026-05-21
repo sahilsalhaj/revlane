@@ -25,6 +25,17 @@ def test_search_api_filters_instead_of_returning_every_product(client: TestClien
     assert [item["slug"] for item in payload["items"]] == ["mini-gt-nissan-skyline-gt-r-r34"]
 
 
+def test_search_api_ignores_noisy_one_character_candidate_tokens(
+    client: TestClient, seeded_marketplace: dict[str, object]
+):
+    response = client.get("/api/search", params={"q": "R34"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 1
+    assert [item["slug"] for item in payload["items"]] == ["mini-gt-nissan-skyline-gt-r-r34"]
+
+
 def test_search_api_empty_query_intentionally_returns_all_products(
     client: TestClient, seeded_marketplace: dict[str, object]
 ):

@@ -73,13 +73,13 @@ export function AdminPortal() {
     <>
       <Seo
         title="Admin Portal | RevLane"
-        description="Admin controls for sellers, products, marketplace taxonomy, WhatsApp configuration, and analytics."
+        description="Admin controls for sellers, products, collector platform taxonomy, WhatsApp configuration, and analytics."
       />
       <main className="container-pad space-y-6 py-8">
         <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-semibold">Admin Portal</h1>
-            <p className="text-sm text-muted-foreground">Marketplace operations, taxonomy, and governance.</p>
+            <p className="text-sm text-muted-foreground">Collector platform operations, taxonomy, and governance.</p>
           </div>
           <Button
             variant="outline"

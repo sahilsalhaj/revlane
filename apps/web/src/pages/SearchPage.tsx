@@ -18,7 +18,7 @@ type SearchFilters = {
 
 export function SearchPage() {
   const [params] = useSearchParams();
-  const query = params.get("q") ?? "";
+  const query = (params.get("q") ?? "").trim();
   const [filters, setFilters] = useState<SearchFilters>({
     brand: params.get("brand") ?? "",
     vehicle_brand: params.get("vehicle_brand") ?? "",
@@ -80,7 +80,7 @@ export function SearchPage() {
       <main className="container-pad space-y-7 py-8 sm:py-10">
         <div className="flex flex-col gap-3 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">Marketplace</p>
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">Collector Inventory</p>
             <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">
               {query ? `Search: ${query}` : "All Products"}
             </h1>

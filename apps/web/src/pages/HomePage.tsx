@@ -8,27 +8,40 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { api, imageUrl } from "../lib/api";
+import type { Product } from "../lib/types";
+
+export function getFeaturedProducts(products: Product[], limit = 3) {
+  return [...products]
+    .sort((left, right) => {
+      const likeDelta = right.like_count - left.like_count;
+      if (likeDelta !== 0) return likeDelta;
+      const featuredDelta = Number(right.is_featured) - Number(left.is_featured);
+      if (featuredDelta !== 0) return featuredDelta;
+      return Date.parse(right.created_at) - Date.parse(left.created_at);
+    })
+    .slice(0, limit);
+}
 
 export function HomePage() {
   const productsQuery = useQuery({ queryKey: ["products"], queryFn: () => api.products() });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
-  const featured = productsQuery.data?.items.filter((product) => product.is_featured) ?? [];
   const recentlyAdded = productsQuery.data?.items ?? [];
+  const featured = getFeaturedProducts(recentlyAdded);
   const heroProduct = featured[0] ?? recentlyAdded[0];
 
   return (
     <>
       <Seo
-        title="RevLane | Premium Collector Marketplace"
-        description="A premium marketplace for diecast collectors, sellers, and rare automotive miniatures."
+        title="REVLANE | Premium Collector Platform"
+        description="A premium collector platform for diecast collectors, sellers, and rare automotive miniatures."
       />
       <section className="border-b border-white/[0.08]">
         <div className="container-pad grid min-h-[620px] items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.02fr_0.98fr]">
           <div className="space-y-8">
-            <Badge className="w-fit border-accent/40 bg-accent/10 text-accent">Collector-grade marketplace</Badge>
+            <Badge className="w-fit border-accent/40 bg-accent/10 text-accent">Collector-grade platform</Badge>
             <div className="space-y-4">
               <h1 className="max-w-3xl text-4xl font-semibold leading-[1.04] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                RevLane
+                REVLANE
               </h1>
               <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
                 Rare scales, verified sellers, fast browsing, and a checkout flow built for collectors who already know what they are hunting.
@@ -81,7 +94,7 @@ export function HomePage() {
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">Featured</p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">Featured Products</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Curated listings with strong collector demand.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Premium collector inventory with strong demand.</p>
             </div>
             <Button asChild variant="ghost">
               <Link to="/search">

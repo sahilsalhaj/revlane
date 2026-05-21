@@ -23,7 +23,7 @@ Date: 2026-05-20
 - Launch seed users: RevLane admin, Sahil seller, Mahadev seller
 - Launch seed products: 4
 - Launch sellers:
-  - Sahil: `sahil@revlane.in` / `sahil123`
+  - Sahil: `sahil@revlane.in` / `Sahil786#`
   - Mahadev: `mahadev@revlane.in` / `mahadev123`
   - Admin: `admin@revlane.in` / `admin123`
 - WhatsApp checkout number: `917975897308`

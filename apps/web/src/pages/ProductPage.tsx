@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MessageCircle, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { ProductCard } from "../components/product-card";
 import { ProductLikeButton } from "../components/product-like-button";
@@ -18,6 +18,7 @@ export function ProductPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const add = useCartStore((state) => state.add);
+  const ensure = useCartStore((state) => state.ensure);
   const [activeImage, setActiveImage] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
   const productQuery = useQuery({ queryKey: ["product", slug], queryFn: () => api.product(slug) });
@@ -56,6 +57,10 @@ export function ProductPage() {
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 320);
   };
+  const handleWhatsAppStart = () => {
+    ensure(product);
+    navigate("/cart");
+  };
 
   return (
     <>
@@ -76,11 +81,17 @@ export function ProductPage() {
         <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
           <section className="space-y-3">
             <div className="group relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
-              <img
-                src={imageUrl(image?.url)}
-                alt={image?.alt_text ?? product.name}
-                className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.035]"
-              />
+              {image ? (
+                <img
+                  src={imageUrl(image.url)}
+                  alt={image.alt_text ?? product.name}
+                  className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.035]"
+                />
+              ) : (
+                <div className="grid aspect-[4/3] w-full place-items-center bg-muted text-sm text-muted-foreground">
+                  No image available
+                </div>
+              )}
             </div>
             <div className="flex gap-3 overflow-x-auto">
               {product.images.map((item, index) => (
@@ -137,11 +148,14 @@ export function ProductPage() {
                 <ShoppingBag className="h-4 w-4" />
                 Add to Cart
               </Button>
-              <Button asChild variant="outline" className="px-4">
-                <Link to="/cart">
-                  <MessageCircle className="h-4 w-4" />
-                  Checkout on WhatsApp
-                </Link>
+              <Button
+                variant="outline"
+                disabled={product.quantity_remaining <= 0}
+                onClick={handleWhatsAppStart}
+                className="px-4"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Checkout on WhatsApp
               </Button>
             </div>
           </section>

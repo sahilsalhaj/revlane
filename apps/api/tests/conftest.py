@@ -119,7 +119,7 @@ def seeded_marketplace(db_session: Session) -> dict[str, object]:
         scale_id=scale.id,
         name="Kaido House Datsun 510 Wagon",
         slug="kaido-house-datsun-510-wagon",
-        description="Kaido House wagon model.",
+        description="Rare collector wagon model.",
         price=Decimal("1899"),
         quantity_remaining=2,
         condition="New boxed",

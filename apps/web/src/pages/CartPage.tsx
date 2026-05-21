@@ -48,11 +48,17 @@ export function CartPage() {
           ) : (
             lines.map((line) => (
               <article key={line.product.id} className="flex gap-4 rounded-lg border border-white/[0.08] bg-card/90 p-3 shadow-soft">
-                <img
-                  src={imageUrl(line.product.images[0]?.url)}
-                  alt={line.product.name}
-                  className="h-24 w-24 rounded-md object-cover"
-                />
+                {line.product.images[0] ? (
+                  <img
+                    src={imageUrl(line.product.images[0].url)}
+                    alt={line.product.name}
+                    className="h-24 w-24 rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="grid h-24 w-24 shrink-0 place-items-center rounded-md bg-muted text-[11px] text-muted-foreground">
+                    No image
+                  </div>
+                )}
                 <div className="min-w-0 flex-1 space-y-2">
                   <h2 className="line-clamp-2 font-semibold">{line.product.name}</h2>
                   <p className="text-sm text-muted-foreground">{formatMoney(line.product.price)}</p>
