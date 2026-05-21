@@ -24,6 +24,11 @@ export function Navbar() {
     navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
   };
 
+  const iconButtonClass =
+    "h-11 w-11 shrink-0 rounded-md text-muted-foreground hover:text-foreground";
+  const compactIconButtonClass =
+    "h-11 shrink-0 rounded-md border-white/10 bg-muted/35 px-3 hover:border-accent/50 hover:bg-muted";
+
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
       if (!profileRef.current?.contains(event.target as Node)) setProfileOpen(false);
@@ -34,20 +39,25 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-background/90 shadow-[0_10px_35px_rgba(0,0,0,0.22)] backdrop-blur-xl">
-      <div className="container-pad grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 sm:h-[72px]">
-        <nav className="flex min-w-0 items-center gap-1 sm:gap-2">
-          <Button asChild variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+      <div className="container-pad grid h-[66px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:h-[74px] sm:gap-5">
+        <nav className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          <Button asChild variant="ghost" size="icon" className={iconButtonClass}>
             <Link to="/" aria-label="Home">
-              <Home className="h-4 w-4" />
+              <Home className="h-[18px] w-[18px]" />
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="hidden text-muted-foreground hover:text-foreground sm:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="hidden h-11 rounded-md px-4 text-xs uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground sm:inline-flex"
+          >
             <NavLink to="/search">Browse</NavLink>
           </Button>
         </nav>
         <Link
           to="/"
-          className="flex min-w-0 items-center justify-center gap-2 text-center leading-none sm:gap-3"
+          className="flex min-w-0 items-center justify-center gap-2 text-center leading-none sm:gap-3.5"
           aria-label="REVLANE home"
         >
           <img
@@ -55,19 +65,19 @@ export function Navbar() {
             alt=""
             width={682}
             height={630}
-            className="h-9 w-9 shrink-0 object-contain sm:h-11 sm:w-11"
+            className="h-9 w-9 shrink-0 object-contain sm:h-12 sm:w-12"
             decoding="async"
           />
-          <span className="min-w-0">
-            <span className="block font-display text-sm font-semibold tracking-[0.16em] text-foreground sm:text-lg sm:tracking-[0.18em]">
+          <span className="min-w-0 max-[340px]:hidden">
+            <span className="block font-display text-sm font-semibold tracking-[0.16em] text-foreground sm:text-[19px] sm:tracking-[0.2em]">
               REVLANE
             </span>
-            <span className="mt-1 hidden text-[10px] uppercase tracking-[0.22em] text-muted-foreground sm:block">
+            <span className="mt-1.5 hidden text-[10px] uppercase tracking-[0.24em] text-muted-foreground sm:block">
               Collector Network
             </span>
           </span>
         </Link>
-        <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-2">
+        <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5">
           <form
             className="hidden min-w-0 items-center lg:flex"
             onSubmit={(event) => {
@@ -75,12 +85,12 @@ export function Navbar() {
               submitSearch();
             }}
           >
-            <div className="relative w-[min(30vw,360px)]">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-[clamp(240px,24vw,330px)]">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="desktop-site-search"
                 name="site-search"
-                className="border-white/10 bg-muted/55 pl-9"
+                className="h-11 border-white/10 bg-muted/55 pl-10"
                 placeholder="Search Skyline R34, Porsche, 1:64"
                 autoComplete="off"
                 value={query}
@@ -88,17 +98,17 @@ export function Navbar() {
               />
             </div>
           </form>
-          <nav className="flex min-w-0 items-center justify-end gap-1 sm:gap-2">
+          <nav className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5">
             <div ref={profileRef} className="relative">
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-muted-foreground hover:text-foreground"
+                className={iconButtonClass}
                 aria-label="Profile"
                 aria-expanded={profileOpen}
                 onClick={() => setProfileOpen((current) => !current)}
               >
-                <UserCircle className="h-4 w-4" />
+                <UserCircle className="h-[18px] w-[18px]" />
               </Button>
               {profileOpen ? (
                 <div className="absolute right-0 mt-2 w-72 rounded-lg border border-white/[0.08] bg-card/95 p-4 text-sm shadow-[0_18px_46px_rgba(0,0,0,0.42)] backdrop-blur">
@@ -130,17 +140,17 @@ export function Navbar() {
                 </div>
               ) : null}
             </div>
-            <Button asChild variant="outline" size="sm" className="border-white/10 bg-muted/35 hover:border-accent/50 hover:bg-muted">
+            <Button asChild variant="outline" size="sm" className={compactIconButtonClass}>
               <Link to="/cart" aria-label="Cart">
-                <ShoppingBag className="h-4 w-4" />
-                <span key={cartBump} className="cart-bump">{itemCount}</span>
+                <ShoppingBag className="h-[18px] w-[18px]" />
+                <span key={cartBump} className="cart-bump min-w-3 text-center">{itemCount}</span>
               </Link>
             </Button>
           </nav>
         </div>
       </div>
       <form
-        className="container-pad pb-3 lg:hidden"
+        className="container-pad pb-3 pt-0.5 lg:hidden"
         onSubmit={(event) => {
           event.preventDefault();
           submitSearch();
@@ -149,7 +159,7 @@ export function Navbar() {
         <Input
           id="mobile-site-search"
           name="mobile-site-search"
-          className="border-white/10 bg-muted/55"
+          className="h-11 border-white/10 bg-muted/55"
           placeholder="Search diecast models"
           autoComplete="off"
           value={query}

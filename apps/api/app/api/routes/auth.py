@@ -1,5 +1,3 @@
-from secrets import token_urlsafe
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,7 +30,7 @@ def seller_signup(payload: SellerSignupRequest, db: Session = Depends(get_db)) -
     seller = User(
         email=email,
         full_name=payload.shop_name,
-        password_hash=hash_password(token_urlsafe(32)),
+        password_hash=hash_password(payload.password),
         role="seller",
         seller_status="pending",
         is_active=True,

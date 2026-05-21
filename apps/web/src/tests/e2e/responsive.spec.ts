@@ -260,11 +260,75 @@ test("seller signup submits an application and shows pending state", async ({ pa
   await page.getByRole("button", { name: "Signup" }).click();
   await page.getByLabel("Shop name").fill("Garage 164");
   await page.getByLabel("Email").fill("garage@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("SellerPass123");
+  await page.getByLabel("Confirm password").fill("SellerPass123");
   await page.getByLabel("Phone number").fill("9876543210");
   await page.getByLabel("Location").fill("Mumbai");
   await page.getByRole("button", { name: "Submit Application" }).click();
   await expect(page.getByText("Seller application submitted")).toBeVisible();
   await expect(page.getByText("pending approval")).toBeVisible();
+});
+
+test("seller can create credentials, login pending, then enter portal after approval", async ({ page }) => {
+  let sellerStatus: "pending" | "approved" = "pending";
+  let signupPayload: Record<string, unknown> | null = null;
+
+  await page.route("**/api/auth/seller-signup", async (route) => {
+    signupPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 201,
+      json: {
+        id: "seller-application",
+        email: "garage@example.com",
+        seller_status: "pending",
+        message: "Seller application submitted. Approval is pending."
+      }
+    });
+  });
+  await page.route("**/api/auth/login", async (route) => {
+    await route.fulfill({ json: { access_token: "seller-token", token_type: "bearer" } });
+  });
+  await page.route("**/api/auth/me", async (route) => {
+    await route.fulfill({
+      json: {
+        id: "seller-application",
+        email: "garage@example.com",
+        full_name: "Garage 164",
+        role: "seller",
+        seller_status: sellerStatus
+      }
+    });
+  });
+  await page.route("**/api/seller/products", async (route) => {
+    await route.fulfill({ json: [] });
+  });
+
+  await page.goto("/login?role=seller");
+  await page.getByRole("button", { name: "Signup" }).click();
+  await page.getByLabel("Shop name").fill("Garage 164");
+  await page.getByLabel("Email").fill("garage@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("SellerPass123");
+  await page.getByLabel("Confirm password").fill("SellerPass123");
+  await page.getByLabel("Phone number").fill("9876543210");
+  await page.getByLabel("Location").fill("Mumbai");
+  await page.getByRole("button", { name: "Submit Application" }).click();
+  await expect(page.getByText("Seller application submitted")).toBeVisible();
+  expect(signupPayload).toMatchObject({
+    shop_name: "Garage 164",
+    email: "garage@example.com",
+    password: "SellerPass123",
+    confirm_password: "SellerPass123",
+    phone_number: "9876543210",
+    location: "Mumbai"
+  });
+
+  await page.getByRole("button", { name: "Back to Login" }).click();
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(page.getByText("Your seller account is pending approval.")).toBeVisible();
+
+  sellerStatus = "approved";
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Inventory Dashboard" })).toBeVisible();
 });
 
 test("portal auth does not inherit wrong namespace or role", async ({ page }) => {

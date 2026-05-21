@@ -69,6 +69,8 @@ def test_seller_signup_creates_pending_application(client, db_session):
         json={
             "shop_name": "Fresh Scale Garage",
             "email": "fresh@example.com",
+            "password": "SellerPass123",
+            "confirm_password": "SellerPass123",
             "phone_number": "9876543210",
             "location": "Mumbai",
         },
@@ -80,9 +82,30 @@ def test_seller_signup_creates_pending_application(client, db_session):
     seller = db_session.query(User).filter_by(email="fresh@example.com").one()
     assert seller.role == "seller"
     assert seller.seller_status == "pending"
+    assert verify_password("SellerPass123", seller.password_hash)
+    assert not verify_password("wrong-password", seller.password_hash)
     assert seller.seller_profile.shop_name == "Fresh Scale Garage"
     assert "9876543210" in (seller.seller_profile.bio or "")
     assert "Mumbai" in (seller.seller_profile.bio or "")
+
+    login = client.post("/api/auth/login", json={"email": "fresh@example.com", "password": "SellerPass123"})
+    assert login.status_code == 200
+
+
+def test_seller_signup_rejects_mismatched_passwords(client):
+    response = client.post(
+        "/api/auth/seller-signup",
+        json={
+            "shop_name": "Mismatch Garage",
+            "email": "mismatch@example.com",
+            "password": "SellerPass123",
+            "confirm_password": "SellerPass124",
+            "phone_number": "9876543210",
+            "location": "Mumbai",
+        },
+    )
+
+    assert response.status_code == 422
 
 
 def test_seller_signup_rejects_duplicate_email(client, db_session):
@@ -102,6 +125,8 @@ def test_seller_signup_rejects_duplicate_email(client, db_session):
         json={
             "shop_name": "Taken Shop",
             "email": "taken@example.com",
+            "password": "SellerPass123",
+            "confirm_password": "SellerPass123",
             "phone_number": "9876543210",
             "location": "Delhi",
         },

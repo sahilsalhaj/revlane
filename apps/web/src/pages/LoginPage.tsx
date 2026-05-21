@@ -24,9 +24,12 @@ export function LoginPage() {
   const [signupDraft, setSignupDraft] = useState({
     shop_name: "",
     email: "",
+    password: "",
+    confirm_password: "",
     phone_number: "",
     location: ""
   });
+  const [signupValidation, setSignupValidation] = useState<string | null>(null);
   const customerToken = useCustomerAuthStore((state) => state.token);
   const customerUser = useCustomerAuthStore((state) => state.user);
   const sellerToken = useSellerAuthStore((state) => state.token);
@@ -57,7 +60,8 @@ export function LoginPage() {
     }
   });
   const sellerSignup = useMutation({
-    mutationFn: () => api.sellerSignup(signupDraft)
+    mutationFn: () => api.sellerSignup(signupDraft),
+    onSuccess: () => setSignupValidation(null)
   });
 
   if (expectedRole === "seller" && sellerToken && sellerUser?.role === "seller") return <Navigate to="/seller" replace />;
@@ -72,11 +76,12 @@ export function LoginPage() {
         : null;
   const title = expectedRole === "admin" ? "Admin Login" : expectedRole === "seller" ? "Seller Login" : "Portal Login";
   const signupMessage =
-    sellerSignup.error instanceof ApiError && sellerSignup.error.status === 409
+    signupValidation ??
+    (sellerSignup.error instanceof ApiError && sellerSignup.error.status === 409
       ? "A seller application already exists for this email."
       : sellerSignup.error
         ? "Application could not be submitted. Check the fields and try again."
-        : null;
+        : null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -119,7 +124,7 @@ export function LoginPage() {
                 <div className="space-y-3 rounded-md border border-white/[0.08] bg-[#0c0d10] p-4">
                   <p className="font-medium">Seller application submitted</p>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    Your account is pending approval. Admin can approve it from the existing seller approvals panel.
+                    Your seller account is pending approval. You can login with the password you created, but dashboard access starts after admin approval.
                   </p>
                   <Button
                     type="button"
@@ -128,6 +133,7 @@ export function LoginPage() {
                     onClick={() => {
                       setSellerMode("login");
                       setEmail(signupDraft.email);
+                      setPassword(signupDraft.password);
                     }}
                   >
                     Back to Login
@@ -138,6 +144,15 @@ export function LoginPage() {
                   className="space-y-4"
                   onSubmit={(event) => {
                     event.preventDefault();
+                    if (signupDraft.password.length < 8) {
+                      setSignupValidation("Password must be at least 8 characters.");
+                      return;
+                    }
+                    if (signupDraft.password !== signupDraft.confirm_password) {
+                      setSignupValidation("Passwords do not match.");
+                      return;
+                    }
+                    setSignupValidation(null);
                     sellerSignup.mutate();
                   }}
                 >
@@ -164,6 +179,32 @@ export function LoginPage() {
                       required
                       value={signupDraft.email}
                       onChange={(event) => setSignupDraft({ ...signupDraft, email: event.target.value })}
+                    />
+                  </label>
+                  <label className="block space-y-1.5" htmlFor="seller-signup-password">
+                    <span className="text-sm font-medium">Password</span>
+                    <Input
+                      id="seller-signup-password"
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                      value={signupDraft.password}
+                      onChange={(event) => setSignupDraft({ ...signupDraft, password: event.target.value })}
+                    />
+                  </label>
+                  <label className="block space-y-1.5" htmlFor="seller-confirm-password">
+                    <span className="text-sm font-medium">Confirm password</span>
+                    <Input
+                      id="seller-confirm-password"
+                      name="confirm_password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                      value={signupDraft.confirm_password}
+                      onChange={(event) => setSignupDraft({ ...signupDraft, confirm_password: event.target.value })}
                     />
                   </label>
                   <label className="block space-y-1.5" htmlFor="seller-phone">

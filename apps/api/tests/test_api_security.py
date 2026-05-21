@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app.core.security import hash_password
 from app.models.user import User
 from conftest import auth_header
 
@@ -231,3 +232,71 @@ def test_admin_can_approve_seller(client: TestClient, seeded_marketplace: dict[s
 
     assert response.status_code == 200
     assert response.json()["seller_status"] == "rejected"
+
+
+def test_pending_seller_can_login_but_cannot_access_inventory_until_approved(
+    client: TestClient, seeded_marketplace: dict[str, object], db_session
+):
+    admin = seeded_marketplace["admin"]
+    brand = seeded_marketplace["brand"]
+    vehicle_brand = seeded_marketplace["vehicle_brand"]
+    scale = seeded_marketplace["scale"]
+    assert isinstance(admin, User)
+
+    pending = User(
+        email="pending@example.com",
+        full_name="Pending Seller",
+        password_hash=hash_password("SellerPass123"),
+        role="seller",
+        seller_status="pending",
+    )
+    db_session.add(pending)
+    db_session.commit()
+
+    login = client.post("/api/auth/login", json={"email": "pending@example.com", "password": "SellerPass123"})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    assert client.get("/api/seller/products", headers=headers).status_code == 403
+    rejected_create = client.post(
+        "/api/seller/products",
+        headers=headers,
+        json={
+            "name": "Pending Seller Model",
+            "description": "Should not be writable before approval.",
+            "brand_id": brand.id,
+            "vehicle_brand_id": vehicle_brand.id,
+            "scale_id": scale.id,
+            "price": "1200.00",
+            "quantity_remaining": 1,
+            "condition": "New",
+            "tag_ids": [],
+        },
+    )
+    assert rejected_create.status_code == 403
+
+    approval = client.patch(
+        f"/api/admin/sellers/{pending.id}/approval",
+        headers=auth_header(admin),
+        json={"seller_status": "approved"},
+    )
+    assert approval.status_code == 200
+
+    assert client.get("/api/seller/products", headers=headers).status_code == 200
+    approved_create = client.post(
+        "/api/seller/products",
+        headers=headers,
+        json={
+            "name": "Approved Seller Model",
+            "description": "Writable immediately after approval.",
+            "brand_id": brand.id,
+            "vehicle_brand_id": vehicle_brand.id,
+            "scale_id": scale.id,
+            "price": "1200.00",
+            "quantity_remaining": 1,
+            "condition": "New",
+            "tag_ids": [],
+        },
+    )
+    assert approved_create.status_code == 201

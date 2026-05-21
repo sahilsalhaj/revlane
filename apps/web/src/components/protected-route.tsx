@@ -59,7 +59,7 @@ export function ProtectedRoute({ role, children }: ProtectedRouteProps) {
     return (
       <main className="container-pad flex min-h-[50vh] flex-col justify-center gap-2">
         <h1 className="text-2xl font-semibold">Seller approval pending</h1>
-        <p className="text-muted-foreground">Your seller account must be approved before managing inventory.</p>
+        <p className="text-muted-foreground">Your seller account is pending approval.</p>
       </main>
     );
   }
