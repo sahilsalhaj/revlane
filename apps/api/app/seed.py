@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models.catalog import Brand, Scale, Tag, VehicleBrand
-from app.models.product import Product, ProductImage
+from app.models.product import Product, ProductImage, SeedProductTombstone
 from app.models.settings import SiteSetting
 from app.models.user import SellerProfile, User
 from app.services.search import build_search_document_text
@@ -17,6 +17,12 @@ from app.services.uploads import register_seed_product_image
 from app.services.whatsapp import DEFAULT_TEMPLATE
 
 SAHIL_SELLER_PASSWORD = "Sahil786#"
+LAUNCH_SEED_PRODUCT_SLUGS = {
+    "nissan-r34-top-secret",
+    "mazda-rx7-with-han-s-figure",
+    "lamborghini-aventador",
+    "nissan-r34-z-tune",
+}
 
 
 def slugify(value: str) -> str:
@@ -111,7 +117,24 @@ def build_product(
     return product
 
 
-def upsert_product(db, product: Product) -> Product:
+def is_seed_product_tombstoned(db, slug: str) -> bool:
+    return db.scalar(select(SeedProductTombstone.id).where(SeedProductTombstone.slug == slug)) is not None
+
+
+def tombstone_seed_product_delete(db, product: Product) -> None:
+    if product.slug not in LAUNCH_SEED_PRODUCT_SLUGS:
+        return
+    existing_tombstone = db.scalar(select(SeedProductTombstone).where(SeedProductTombstone.slug == product.slug))
+    if existing_tombstone is None:
+        db.add(SeedProductTombstone(slug=product.slug, product_id=product.id))
+    else:
+        existing_tombstone.product_id = existing_tombstone.product_id or product.id
+
+
+def upsert_product(db, product: Product) -> Product | None:
+    if is_seed_product_tombstoned(db, product.slug):
+        return None
+
     existing_product = db.scalar(select(Product).where(Product.slug == product.slug))
     if existing_product is None:
         db.add(product)
@@ -197,88 +220,82 @@ def run() -> None:
             old_user.is_active = False
         db.flush()
 
-        image_urls = {
-            "top_secret_r34": register_seed_product_image(
-                sample_dir / "top_secret_r34.png", settings.upload_dir, "seed-top-secret-r34.png"
-            ),
-            "rx7": register_seed_product_image(sample_dir / "rx7.png", settings.upload_dir, "seed-rx7.png"),
-            "aventador": register_seed_product_image(
-                sample_dir / "aventador.png", settings.upload_dir, "seed-aventador.png"
-            ),
-            "r34_z_tune": register_seed_product_image(
-                sample_dir / "r34_z_tune.png", settings.upload_dir, "seed-r34-z-tune.png"
-            ),
-        }
-
         now = datetime.now(UTC)
-        products = [
-            build_product(
-                seller=sahil,
-                brand=brands["inno64"],
-                vehicle_brand=vehicle_brands["nissan"],
-                scale=scales["1-64"],
-                tags=[tags["nissan"], tags["r34"], tags["top-secret"]],
-                name="Nissan R34 Top Secret",
-                description="Inno64 1:64 Nissan R34 Top Secret collector model with clean display-ready presentation.",
-                price="2800.00",
-                stock=2,
-                opening_parts="No",
-                internal_tag="SAH-R34-TS",
-                image_url=image_urls["top_secret_r34"],
-                featured=True,
-                created_at=now - timedelta(minutes=3),
-            ),
-            build_product(
-                seller=sahil,
-                brand=brands["timemicro"],
-                vehicle_brand=vehicle_brands["mazda"],
-                scale=scales["1-64"],
-                tags=[tags["mazda"], tags["rx7"]],
-                name="Mazda RX7 with Han's Figure",
-                description="TimeMicro 1:64 Mazda RX7 with Han's Figure, a character-led display piece for film and JDM collectors.",
-                price="4000.00",
-                stock=1,
-                opening_parts="No",
-                internal_tag="SAH-RX7-HAN",
-                image_url=image_urls["rx7"],
-                featured=True,
-                created_at=now - timedelta(minutes=2),
-            ),
-            build_product(
-                seller=mahadev,
-                brand=brands["maisto"],
-                vehicle_brand=vehicle_brands["lamborghini"],
-                scale=scales["1-18"],
-                tags=[tags["lamborghini"]],
-                name="Lamborghini Aventador",
-                description="Maisto 1:18 Lamborghini Aventador with opening doors, bonnet, and boot.",
-                price="2500.00",
-                stock=5,
-                opening_parts="Yes - doors, bonnet, boot",
-                internal_tag="MHD-AVENTADOR",
-                image_url=image_urls["aventador"],
-                featured=True,
-                created_at=now - timedelta(minutes=1),
-            ),
-            build_product(
-                seller=mahadev,
-                brand=brands["ignition-model"],
-                vehicle_brand=vehicle_brands["nissan"],
-                scale=scales["1-64"],
-                tags=[tags["nissan"], tags["r34"], tags["z-tune"]],
-                name="Nissan R34 Z Tune",
-                description="Ignition Model 1:64 Nissan R34 Z Tune with premium collector proportions and limited-stock availability.",
-                price="3900.00",
-                stock=1,
-                opening_parts="No",
-                internal_tag="MHD-R34-ZT",
-                image_url=image_urls["r34_z_tune"],
-                featured=True,
-                created_at=now,
-            ),
-        ]
-        for product in products:
-            upsert_product(db, product)
+
+        def seed_product(image_path: Path, image_filename: str, **product_kwargs) -> None:
+            if is_seed_product_tombstoned(db, slugify(product_kwargs["name"])):
+                return
+            image_url = register_seed_product_image(image_path, settings.upload_dir, image_filename)
+            upsert_product(db, build_product(image_url=image_url, **product_kwargs))
+
+        seed_product(
+            sample_dir / "top_secret_r34.png",
+            "seed-top-secret-r34.png",
+            seller=sahil,
+            brand=brands["inno64"],
+            vehicle_brand=vehicle_brands["nissan"],
+            scale=scales["1-64"],
+            tags=[tags["nissan"], tags["r34"], tags["top-secret"]],
+            name="Nissan R34 Top Secret",
+            description="Inno64 1:64 Nissan R34 Top Secret collector model with clean display-ready presentation.",
+            price="2800.00",
+            stock=2,
+            opening_parts="No",
+            internal_tag="SAH-R34-TS",
+            featured=True,
+            created_at=now - timedelta(minutes=3),
+        )
+        seed_product(
+            sample_dir / "rx7.png",
+            "seed-rx7.png",
+            seller=sahil,
+            brand=brands["timemicro"],
+            vehicle_brand=vehicle_brands["mazda"],
+            scale=scales["1-64"],
+            tags=[tags["mazda"], tags["rx7"]],
+            name="Mazda RX7 with Han's Figure",
+            description="TimeMicro 1:64 Mazda RX7 with Han's Figure, a character-led display piece for film and JDM collectors.",
+            price="4000.00",
+            stock=1,
+            opening_parts="No",
+            internal_tag="SAH-RX7-HAN",
+            featured=True,
+            created_at=now - timedelta(minutes=2),
+        )
+        seed_product(
+            sample_dir / "aventador.png",
+            "seed-aventador.png",
+            seller=mahadev,
+            brand=brands["maisto"],
+            vehicle_brand=vehicle_brands["lamborghini"],
+            scale=scales["1-18"],
+            tags=[tags["lamborghini"]],
+            name="Lamborghini Aventador",
+            description="Maisto 1:18 Lamborghini Aventador with opening doors, bonnet, and boot.",
+            price="2500.00",
+            stock=5,
+            opening_parts="Yes - doors, bonnet, boot",
+            internal_tag="MHD-AVENTADOR",
+            featured=True,
+            created_at=now - timedelta(minutes=1),
+        )
+        seed_product(
+            sample_dir / "r34_z_tune.png",
+            "seed-r34-z-tune.png",
+            seller=mahadev,
+            brand=brands["ignition-model"],
+            vehicle_brand=vehicle_brands["nissan"],
+            scale=scales["1-64"],
+            tags=[tags["nissan"], tags["r34"], tags["z-tune"]],
+            name="Nissan R34 Z Tune",
+            description="Ignition Model 1:64 Nissan R34 Z Tune with premium collector proportions and limited-stock availability.",
+            price="3900.00",
+            stock=1,
+            opening_parts="No",
+            internal_tag="MHD-R34-ZT",
+            featured=True,
+            created_at=now,
+        )
 
         settings_values = {
             "whatsapp_number": "917975897308",

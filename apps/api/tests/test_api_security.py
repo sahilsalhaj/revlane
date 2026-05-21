@@ -1,8 +1,12 @@
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 
 from app.core.security import hash_password
+from app.models.product import Product, SeedProductTombstone
 from app.models.user import User
+from app.seed import LAUNCH_SEED_PRODUCT_SLUGS, build_product, upsert_product
 from conftest import auth_header
 
 
@@ -151,6 +155,86 @@ def test_seller_can_delete_product_image_metadata(client: TestClient, seeded_mar
 
     assert response.status_code == 200
     assert response.json()["images"] == []
+
+
+def test_seller_deleted_seed_product_does_not_reappear_after_seed_run(
+    client: TestClient, seeded_marketplace: dict[str, object], db_session
+):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    brand = seeded_marketplace["brand"]
+    vehicle_brand = seeded_marketplace["vehicle_brand"]
+    scale = seeded_marketplace["scale"]
+    assert isinstance(seller, User)
+
+    seed_slug = "nissan-r34-top-secret"
+    assert seed_slug in LAUNCH_SEED_PRODUCT_SLUGS
+    product.slug = seed_slug
+    product.name = "Nissan R34 Top Secret"
+    created_at = product.created_at
+    db_session.commit()
+
+    response = client.delete(
+        f"/api/seller/products/{product.id}",
+        headers=auth_header(seller),
+    )
+
+    assert response.status_code == 204
+    assert db_session.get(Product, product.id) is None
+    assert db_session.scalar(select(SeedProductTombstone).where(SeedProductTombstone.slug == seed_slug)) is not None
+    FreshSession = sessionmaker(bind=db_session.get_bind(), autoflush=False, autocommit=False)
+    with FreshSession() as fresh_db:
+        assert fresh_db.get(Product, product.id) is None
+        assert fresh_db.scalar(select(SeedProductTombstone).where(SeedProductTombstone.slug == seed_slug)) is not None
+
+    seed_product = build_product(
+        seller=seller,
+        brand=brand,
+        vehicle_brand=vehicle_brand,
+        scale=scale,
+        tags=[],
+        name="Nissan R34 Top Secret",
+        description="Seed product should stay deleted after seller deletion.",
+        price="2800.00",
+        stock=2,
+        opening_parts="No",
+        internal_tag="SAH-R34-TS",
+        image_url="/media/products/seed-top-secret-r34.png",
+        featured=True,
+        created_at=created_at,
+    )
+    assert upsert_product(db_session, seed_product) is None
+    db_session.commit()
+
+    assert db_session.scalar(select(Product).where(Product.slug == seed_slug)) is None
+
+
+def test_seller_created_product_delete_persists_without_seed_tombstone(
+    client: TestClient, seeded_marketplace: dict[str, object], db_session
+):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+    product_id = product.id
+    product_slug = product.slug
+
+    response = client.delete(
+        f"/api/seller/products/{product_id}",
+        headers=auth_header(seller),
+    )
+
+    assert response.status_code == 204
+    assert all(item["id"] != product_id for item in client.get("/api/products").json()["items"])
+    assert all(
+        item["id"] != product_id
+        for item in client.get("/api/seller/products", headers=auth_header(seller)).json()
+    )
+    assert db_session.get(Product, product_id) is None
+    assert db_session.scalar(select(SeedProductTombstone).where(SeedProductTombstone.slug == product_slug)) is None
+
+    FreshSession = sessionmaker(bind=db_session.get_bind(), autoflush=False, autocommit=False)
+    with FreshSession() as fresh_db:
+        assert fresh_db.get(Product, product_id) is None
 
 
 def test_seller_image_upload_stores_public_storage_url(client: TestClient, seeded_marketplace: dict[str, object], monkeypatch):

@@ -57,3 +57,10 @@ class ProductImage(IdMixin, TimestampMixin, Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     product = relationship("Product", back_populates="images")
+
+
+class SeedProductTombstone(IdMixin, TimestampMixin, Base):
+    __tablename__ = "seed_product_tombstones"
+
+    slug: Mapped[str] = mapped_column(String(220), unique=True, index=True, nullable=False)
+    product_id: Mapped[str | None] = mapped_column(String(32), nullable=True)

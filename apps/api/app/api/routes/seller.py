@@ -13,6 +13,7 @@ from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product, ProductImage
 from app.models.user import User
 from app.schemas.product import ProductCreate, ProductImageOrderUpdate, ProductOut, ProductUpdate
+from app.seed import tombstone_seed_product_delete
 from app.services.search import build_search_document_text
 from app.services.uploads import delete_product_image_file, save_product_image
 
@@ -157,6 +158,7 @@ def delete_product(
     settings = get_settings()
     for image in product.images:
         delete_product_image_file(image.url, settings.upload_dir, strict=True)
+    tombstone_seed_product_delete(db, product)
     db.delete(product)
     db.commit()
 
