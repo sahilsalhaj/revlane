@@ -5,6 +5,8 @@ import type {
   ProductLikeResponse,
   ProductListResponse,
   Seller,
+  SellerSignupPayload,
+  SellerSignupResponse,
   SiteSettings,
   TokenResponse,
   User
@@ -49,6 +51,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password })
     }),
+  sellerSignup: (payload: SellerSignupPayload) =>
+    request<SellerSignupResponse>("/auth/seller-signup", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
   me: (token: string) => request<User>("/auth/me", { token }),
   products: (query = "") => request<ProductListResponse>(`/products${query}`),
   product: (slug: string) => request<Product>(`/products/${slug}`),
@@ -80,6 +87,14 @@ export const api = {
     Array.from(files).forEach((file) => body.append("files", file));
     return request<Product>(`/seller/products/${productId}/images`, { method: "POST", token, body });
   },
+  deleteSellerProductImage: (token: string, productId: string, imageId: string) =>
+    request<Product>(`/seller/products/${productId}/images/${imageId}`, { method: "DELETE", token }),
+  reorderSellerProductImages: (token: string, productId: string, imageIds: string[]) =>
+    request<Product>(`/seller/products/${productId}/images/order`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify({ image_ids: imageIds })
+    }),
   adminAnalytics: (token: string) => request<Analytics>("/admin/analytics", { token }),
   adminSellers: (token: string) => request<Seller[]>("/admin/sellers", { token }),
   adminProducts: (token: string) => request<Product[]>("/admin/products", { token }),

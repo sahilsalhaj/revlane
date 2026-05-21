@@ -136,6 +136,87 @@ def test_upload_rejects_more_than_five_product_images(client: TestClient, seeded
     assert response.json()["detail"] == "A product can have up to 5 images"
 
 
+def test_seller_can_delete_product_image_metadata(client: TestClient, seeded_marketplace: dict[str, object]):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    image_id = product.images[0].id
+    response = client.delete(
+        f"/api/seller/products/{product.id}/images/{image_id}",
+        headers=auth_header(seller),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["images"] == []
+
+
+def test_seller_image_upload_stores_public_storage_url(client: TestClient, seeded_marketplace: dict[str, object], monkeypatch):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    async def fake_save_product_image(file, upload_dir):
+        assert upload_dir
+        return "https://example.supabase.co/storage/v1/object/public/products/seller-products/upload.png"
+
+    monkeypatch.setattr("app.api.routes.seller.save_product_image", fake_save_product_image)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+    response = client.post(
+        f"/api/seller/products/{product.id}/images",
+        headers=auth_header(seller),
+        files={"files": ("upload.png", png, "image/png")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["images"][-1]["url"].startswith("https://example.supabase.co/storage/v1/object/public/")
+
+
+def test_seller_delete_image_removes_storage_before_metadata(
+    client: TestClient, seeded_marketplace: dict[str, object], monkeypatch
+):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+    product.images[0].url = "https://example.supabase.co/storage/v1/object/public/products/seller-products/delete.png"
+    image_id = product.images[0].id
+    deleted = []
+
+    def fake_delete_product_image_file(url, upload_dir=None, *, strict=False):
+        assert strict is True
+        deleted.append(url)
+
+    monkeypatch.setattr("app.api.routes.seller.delete_product_image_file", fake_delete_product_image_file)
+
+    response = client.delete(
+        f"/api/seller/products/{product.id}/images/{image_id}",
+        headers=auth_header(seller),
+    )
+
+    assert response.status_code == 200
+    assert deleted == ["https://example.supabase.co/storage/v1/object/public/products/seller-products/delete.png"]
+
+
+def test_seller_can_reorder_product_images(client: TestClient, seeded_marketplace: dict[str, object], db_session):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    product.images.append(type(product.images[0])(url="/media/products/second.png", alt_text="Second", sort_order=1))
+    db_session.commit()
+    db_session.refresh(product)
+    image_ids = [image.id for image in product.images]
+
+    response = client.patch(
+        f"/api/seller/products/{product.id}/images/order",
+        headers=auth_header(seller),
+        json={"image_ids": list(reversed(image_ids))},
+    )
+
+    assert response.status_code == 200
+    assert [image["id"] for image in response.json()["images"]] == list(reversed(image_ids))
+
+
 def test_admin_can_approve_seller(client: TestClient, seeded_marketplace: dict[str, object]):
     admin = seeded_marketplace["admin"]
     seller = seeded_marketplace["seller"]

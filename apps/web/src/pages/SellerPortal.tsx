@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, PackagePlus, Pencil, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, PackagePlus, Pencil, Search, Trash2, Upload, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -157,6 +157,28 @@ export function SellerPortal() {
       queryClient.invalidateQueries({ queryKey: ["search"] });
     }
   });
+  const deleteImage = useMutation({
+    mutationFn: ({ productId, imageId }: { productId: string; imageId: string }) =>
+      api.deleteSellerProductImage(token!, productId, imageId),
+    onSuccess: () => {
+      setImageNotice("Image removed.");
+      queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
+    }
+  });
+  const reorderImages = useMutation({
+    mutationFn: ({ productId, imageIds }: { productId: string; imageIds: string[] }) =>
+      api.reorderSellerProductImages(token!, productId, imageIds),
+    onSuccess: () => {
+      setImageNotice("Image order updated.");
+      queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
+    }
+  });
   const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
   const filtered = useMemo(
     () =>
@@ -226,6 +248,15 @@ export function SellerPortal() {
       return next;
     });
     setImageNotice(null);
+  }
+
+  function moveExistingImage(product: Product, imageId: string, direction: -1 | 1) {
+    const currentIndex = product.images.findIndex((image) => image.id === imageId);
+    const nextIndex = currentIndex + direction;
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= product.images.length) return;
+    const imageIds = product.images.map((image) => image.id);
+    [imageIds[currentIndex], imageIds[nextIndex]] = [imageIds[nextIndex], imageIds[currentIndex]];
+    reorderImages.mutate({ productId: product.id, imageIds });
   }
 
   function resetForNewProduct() {
@@ -492,12 +523,52 @@ export function SellerPortal() {
 
                 <div className="rounded-md border border-white/[0.08] bg-[#0c0d10]/70 p-3">
                   {editingProduct?.images.length ? (
-                    <div className="mb-3 grid grid-cols-5 gap-2">
-                      {editingProduct.images.slice(0, 5).map((image) => (
-                        <div key={image.id} className="aspect-square overflow-hidden rounded-md border border-border bg-muted">
-                          <img src={imageUrl(image.url)} alt={image.alt_text} className="h-full w-full object-cover" />
+                    <div className="mb-3 space-y-2">
+                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Current images</p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {editingProduct.images.slice(0, 5).map((image, index) => (
+                        <div key={image.id} className="min-w-0 rounded-md border border-border bg-[#111318] p-2">
+                          <div className="aspect-square overflow-hidden rounded-md bg-muted">
+                            <img src={imageUrl(image.url)} alt={image.alt_text} className="h-full w-full object-cover" />
+                          </div>
+                          <div className="mt-2 flex items-center justify-between gap-1">
+                            <span className="truncate text-[11px] text-muted-foreground">Image {index + 1}</span>
+                            <div className="flex shrink-0 gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={index === 0 || reorderImages.isPending}
+                                onClick={() => moveExistingImage(editingProduct, image.id, -1)}
+                                aria-label="Move image earlier"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={index === editingProduct.images.length - 1 || reorderImages.isPending}
+                                onClick={() => moveExistingImage(editingProduct, image.id, 1)}
+                                aria-label="Move image later"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={deleteImage.isPending}
+                                onClick={() => deleteImage.mutate({ productId: editingProduct.id, imageId: image.id })}
+                                aria-label="Delete image"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
                         </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   ) : null}
                   <div className="flex items-start justify-between gap-3">

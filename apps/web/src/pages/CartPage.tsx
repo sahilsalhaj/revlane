@@ -35,7 +35,7 @@ export function CartPage() {
       <main className="container-pad grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_380px]">
         <section className="space-y-4">
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">Manual checkout</p>
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-accent">Checkout</p>
             <h1 className="text-3xl font-semibold tracking-tight">Cart</h1>
             <p className="text-sm text-muted-foreground">
               Confirm quantities, open WhatsApp, and we will coordinate payment and Pan-India shipping manually.

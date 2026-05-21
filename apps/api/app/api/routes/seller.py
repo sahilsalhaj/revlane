@@ -11,9 +11,9 @@ from app.db.session import get_db
 from app.models.catalog import Brand, Scale, Tag, VehicleBrand
 from app.models.product import Product, ProductImage
 from app.models.user import User
-from app.schemas.product import ProductCreate, ProductOut, ProductUpdate
+from app.schemas.product import ProductCreate, ProductImageOrderUpdate, ProductOut, ProductUpdate
 from app.services.search import build_search_document_text
-from app.services.uploads import save_product_image
+from app.services.uploads import delete_product_image_file, save_product_image
 
 router = APIRouter(prefix="/seller", tags=["seller"])
 MAX_PRODUCT_IMAGES = 5
@@ -21,7 +21,17 @@ SLUG_PATTERN = re.compile(r"[^a-z0-9]+")
 
 
 def load_product_for_seller(db: Session, product_id: str, seller_id: str) -> Product:
-    product = db.scalar(select(Product).where(Product.id == product_id, Product.seller_id == seller_id))
+    product = db.scalar(
+        select(Product)
+        .options(
+            selectinload(Product.brand),
+            selectinload(Product.vehicle_brand),
+            selectinload(Product.scale),
+            selectinload(Product.tags),
+            selectinload(Product.images),
+        )
+        .where(Product.id == product_id, Product.seller_id == seller_id)
+    )
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
     return product
@@ -142,6 +152,9 @@ def delete_product(
     db: Session = Depends(get_db),
 ) -> None:
     product = load_product_for_seller(db, product_id, seller.id)
+    settings = get_settings()
+    for image in product.images:
+        delete_product_image_file(image.url, settings.upload_dir, strict=True)
     db.delete(product)
     db.commit()
 
@@ -161,6 +174,51 @@ async def upload_images(
     for index, file in enumerate(files, start=start_order):
         url = await save_product_image(file, settings.upload_dir)
         product.images.append(ProductImage(url=url, alt_text=product.name, sort_order=index))
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.delete("/products/{product_id}/images/{image_id}", response_model=ProductOut)
+def delete_image(
+    product_id: str,
+    image_id: str,
+    seller: User = Depends(require_seller),
+    db: Session = Depends(get_db),
+) -> Product:
+    product = load_product_for_seller(db, product_id, seller.id)
+    image = next((item for item in product.images if item.id == image_id), None)
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found")
+
+    image_url = image.url
+    delete_product_image_file(image_url, get_settings().upload_dir, strict=True)
+    remaining_images = [item for item in product.images if item.id != image_id]
+    db.delete(image)
+    db.flush()
+    for index, item in enumerate(remaining_images):
+        item.sort_order = index
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.patch("/products/{product_id}/images/order", response_model=ProductOut)
+def reorder_images(
+    product_id: str,
+    payload: ProductImageOrderUpdate,
+    seller: User = Depends(require_seller),
+    db: Session = Depends(get_db),
+) -> Product:
+    product = load_product_for_seller(db, product_id, seller.id)
+    existing_ids = {image.id for image in product.images}
+    requested_ids = set(payload.image_ids)
+    if existing_ids != requested_ids:
+        raise HTTPException(status_code=400, detail="Image order must include all product images")
+
+    order = {image_id: index for index, image_id in enumerate(payload.image_ids)}
+    for image in product.images:
+        image.sort_order = order[image.id]
     db.commit()
     db.refresh(product)
     return product

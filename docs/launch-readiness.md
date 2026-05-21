@@ -47,6 +47,6 @@ RevLane is ready as a local-first premium diecast storefront MVP for tomorrow's 
 ## Known Limitations
 
 - Payments remain manual and WhatsApp-based by design.
-- Media storage is local filesystem-backed for now, but isolated behind `app.services.uploads` for a later Supabase Storage or object-storage migration.
+- New product uploads are stored in Supabase Storage. The local `/media` route remains only for backward compatibility with older image URLs.
 - Auth tokens are still stored in local storage for the SPA; httpOnly cookie auth would be safer for a larger production deployment.
 - Search remains application-level fuzzy search; larger catalogs should eventually move to PostgreSQL full-text/trigram indexes.

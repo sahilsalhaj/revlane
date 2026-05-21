@@ -29,8 +29,9 @@ Cloudflare Pages
 Render/Railway
   apps/api FastAPI
         |
-        v
-Neon/Supabase PostgreSQL
+        +--> Supabase PostgreSQL
+        |
+        +--> Supabase Storage public products bucket
 ```
 
 Local development uses the same boundaries:
@@ -133,7 +134,7 @@ Products are scoped by `seller_id`, allowing seller APIs to enforce ownership wi
 - Backend: Render/Railway Python service using `uvicorn app.main:app`.
 - Database: Neon/Supabase PostgreSQL with `DATABASE_URL`.
 - Migrations: run `alembic upgrade head` during release.
-- Uploads: local disk in development; move to object storage later behind the same image service boundary.
+- Uploads: Supabase Storage for production product images; `/media` local serving remains for development and older image URLs.
 
 ## Testing Strategy
 

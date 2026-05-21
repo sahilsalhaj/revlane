@@ -66,10 +66,33 @@ test("homepage renders core collector UI", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "REVLANE" })).toBeVisible();
   await expect(page.getByText("Featured Products")).toBeVisible();
+  await expect(page.getByText("Featured drop")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Mazda RX7 with Han's Figure", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /seller/i })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /admin/i })).toHaveCount(0);
   await expect(page.getByLabel("Cart")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
+test("mobile product gallery stays stable with many images", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const manyImageProduct = {
+    ...product,
+    images: Array.from({ length: 6 }, (_, index) => ({
+      id: `i-${index}`,
+      url: index % 2 === 0 ? "/assets/diecast-r34.png" : "/assets/diecast-kaido.png",
+      alt_text: `Gallery image ${index + 1}`,
+      sort_order: index
+    }))
+  };
+  await page.route("**/api/products/**", async (route) => {
+    await route.fulfill({ json: manyImageProduct });
+  });
+
+  await page.goto(`/products/${product.slug}`);
+  await expect(page.getByRole("heading", { name: product.name })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to Cart" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Gallery image/ })).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
@@ -203,6 +226,30 @@ test("customer profile dropdown logs out without clearing portal auth", async ({
 test("seller portal routes anonymous users to login", async ({ page }) => {
   await page.goto("/seller");
   await expect(page.getByRole("heading", { name: "Seller Login" })).toBeVisible();
+});
+
+test("seller signup submits an application and shows pending state", async ({ page }) => {
+  await page.route("**/api/auth/seller-signup", async (route) => {
+    await route.fulfill({
+      status: 201,
+      json: {
+        id: "seller-application",
+        email: "garage@example.com",
+        seller_status: "pending",
+        message: "Seller application submitted. Approval is pending."
+      }
+    });
+  });
+
+  await page.goto("/login?role=seller");
+  await page.getByRole("button", { name: "Signup" }).click();
+  await page.getByLabel("Shop name").fill("Garage 164");
+  await page.getByLabel("Email").fill("garage@example.com");
+  await page.getByLabel("Phone number").fill("9876543210");
+  await page.getByLabel("Location").fill("Mumbai");
+  await page.getByRole("button", { name: "Submit Application" }).click();
+  await expect(page.getByText("Seller application submitted")).toBeVisible();
+  await expect(page.getByText("pending approval")).toBeVisible();
 });
 
 test("portal auth does not inherit wrong namespace or role", async ({ page }) => {

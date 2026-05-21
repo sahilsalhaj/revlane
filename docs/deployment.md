@@ -46,6 +46,8 @@ JWT_SECRET=change-me
 BACKEND_CORS_ORIGINS=https://revlane.pages.dev
 WHATSAPP_NUMBER=917975897308
 DATABASE_URL=postgresql+psycopg://user:password@host:5432/db
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 UPLOAD_DIR=uploads
 PYTHON_VERSION=3.12.7
 ```
@@ -54,9 +56,9 @@ Use the Supabase pooler or direct database URL. The app normalizes `postgres://`
 `postgresql://` URLs to SQLAlchemy's `postgresql+psycopg://` driver form because the project
 ships with psycopg v3.
 
-`UPLOAD_DIR=uploads` is enough for the seeded product images because the start script recreates
-them on every deploy. Seller-uploaded files are still local filesystem-backed and should move to
-object storage before relying on uploaded media as durable production data.
+Product uploads are stored in the public Supabase Storage bucket named `products`. The `/media`
+route and `UPLOAD_DIR` remain for backward compatibility with any older local image URLs, but new
+seller uploads and configured seed images use Supabase Storage.
 
 ## Frontend Production Environment
 

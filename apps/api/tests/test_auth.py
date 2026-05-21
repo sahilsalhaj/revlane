@@ -61,3 +61,50 @@ def test_inactive_user_cannot_login(client, db_session):
     response = client.post("/api/auth/login", json={"email": "inactive@revlane.in", "password": "password"})
 
     assert response.status_code == 401
+
+
+def test_seller_signup_creates_pending_application(client, db_session):
+    response = client.post(
+        "/api/auth/seller-signup",
+        json={
+            "shop_name": "Fresh Scale Garage",
+            "email": "fresh@example.com",
+            "phone_number": "9876543210",
+            "location": "Mumbai",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["seller_status"] == "pending"
+
+    seller = db_session.query(User).filter_by(email="fresh@example.com").one()
+    assert seller.role == "seller"
+    assert seller.seller_status == "pending"
+    assert seller.seller_profile.shop_name == "Fresh Scale Garage"
+    assert "9876543210" in (seller.seller_profile.bio or "")
+    assert "Mumbai" in (seller.seller_profile.bio or "")
+
+
+def test_seller_signup_rejects_duplicate_email(client, db_session):
+    db_session.add(
+        User(
+            email="taken@example.com",
+            full_name="Taken",
+            password_hash=hash_password("password"),
+            role="seller",
+            seller_status="pending",
+        )
+    )
+    db_session.commit()
+
+    response = client.post(
+        "/api/auth/seller-signup",
+        json={
+            "shop_name": "Taken Shop",
+            "email": "taken@example.com",
+            "phone_number": "9876543210",
+            "location": "Delhi",
+        },
+    )
+
+    assert response.status_code == 409

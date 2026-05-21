@@ -23,6 +23,27 @@ class User(IdMixin, TimestampMixin, Base):
     )
     products = relationship("Product", back_populates="seller")
 
+    @property
+    def shop_name(self) -> str | None:
+        return self.seller_profile.shop_name if self.seller_profile else None
+
+    @property
+    def phone_number(self) -> str | None:
+        return self._profile_bio_value("Phone")
+
+    @property
+    def location(self) -> str | None:
+        return self._profile_bio_value("Location")
+
+    def _profile_bio_value(self, label: str) -> str | None:
+        if not self.seller_profile or not self.seller_profile.bio:
+            return None
+        prefix = f"{label}:"
+        for line in self.seller_profile.bio.splitlines():
+            if line.startswith(prefix):
+                return line.removeprefix(prefix).strip()
+        return None
+
 
 class SellerProfile(IdMixin, TimestampMixin, Base):
     __tablename__ = "seller_profiles"

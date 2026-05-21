@@ -7,7 +7,7 @@ import { Seo } from "../components/seo";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
-import { api, imageUrl } from "../lib/api";
+import { api } from "../lib/api";
 import type { Product } from "../lib/types";
 
 export function getFeaturedProducts(products: Product[], limit = 3) {
@@ -27,7 +27,6 @@ export function HomePage() {
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
   const recentlyAdded = productsQuery.data?.items ?? [];
   const featured = getFeaturedProducts(recentlyAdded);
-  const heroProduct = featured[0] ?? recentlyAdded[0];
 
   return (
     <>
@@ -75,15 +74,11 @@ export function HomePage() {
           </div>
           <div className="relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
             <img
-              src={imageUrl(heroProduct?.images[0]?.url) ?? "/assets/diecast-r34.png"}
-              alt={heroProduct?.images[0]?.alt_text ?? "Premium diecast car"}
+              src="/assets/diecast-r34.png"
+              alt="Premium diecast car"
               className="aspect-[4/3] h-full w-full object-cover"
               loading="eager"
             />
-            <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 bg-background/88 p-4 backdrop-blur">
-              <p className="text-sm text-muted-foreground">Featured drop</p>
-              <p className="font-semibold">{heroProduct?.name ?? "Premium diecast collector models"}</p>
-            </div>
           </div>
         </div>
       </section>

@@ -5,6 +5,9 @@ class SellerOut(BaseModel):
     id: str
     email: EmailStr
     full_name: str
+    shop_name: str | None = None
+    phone_number: str | None = None
+    location: str | None = None
     seller_status: str
     is_active: bool
 

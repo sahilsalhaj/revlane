@@ -27,10 +27,10 @@ Date: 2026-05-20
   - Mahadev: `mahadev@revlane.in` / `mahadev123`
   - Admin: `admin@revlane.in` / `admin123`
 - WhatsApp checkout number: `917975897308`
-- Seed product images are copied from `apps/api/app/sample_images` into the configured upload directory and served through the existing `/media` route.
+- When Supabase Storage is configured, seed product images are uploaded to the public `products` bucket. Without Supabase configuration, local development can still copy seed images into `UPLOAD_DIR` and serve them through `/media`.
 
 ## Runtime Notes
 
 The backend remains PostgreSQL-compatible through SQLAlchemy and Alembic, and the Docker compose file can run a local PostgreSQL service. In the current working tree, however, the app runs against local SQLite by default unless `DATABASE_URL` is supplied.
 
-Uploaded media still goes through `app.services.uploads`, so local filesystem storage can be replaced later with Supabase Storage, S3, R2, or another object-store implementation behind the same boundary.
+Uploaded media goes through `app.services.uploads`. New seller uploads use Supabase Storage when configured; local `/media` handling remains for backward compatibility with older rows and local development.

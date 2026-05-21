@@ -62,10 +62,27 @@ export type TokenResponse = {
   token_type: "bearer";
 };
 
+export type SellerSignupPayload = {
+  shop_name: string;
+  email: string;
+  phone_number: string;
+  location: string;
+};
+
+export type SellerSignupResponse = {
+  id: string;
+  email: string;
+  seller_status: "pending" | "approved" | "rejected";
+  message: string;
+};
+
 export type Seller = {
   id: string;
   email: string;
   full_name: string;
+  shop_name: string | null;
+  phone_number: string | null;
+  location: string | null;
   seller_status: "pending" | "approved" | "rejected";
   is_active: boolean;
 };

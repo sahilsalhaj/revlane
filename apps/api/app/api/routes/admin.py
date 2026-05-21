@@ -2,7 +2,7 @@ from typing import TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.deps import require_admin
 from app.db.session import get_db
@@ -53,7 +53,14 @@ def delete_catalog_item(db: Session, model: type[CatalogModel], item_id: str) ->
 
 @router.get("/sellers", response_model=list[SellerOut])
 def sellers(db: Session = Depends(get_db)) -> list[User]:
-    return list(db.scalars(select(User).where(User.role == "seller").order_by(User.created_at.desc())))
+    return list(
+        db.scalars(
+            select(User)
+            .options(joinedload(User.seller_profile))
+            .where(User.role == "seller")
+            .order_by(User.created_at.desc())
+        )
+    )
 
 
 @router.patch("/sellers/{seller_id}/approval", response_model=SellerOut)

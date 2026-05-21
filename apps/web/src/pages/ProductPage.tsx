@@ -10,8 +10,93 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { api, imageUrl } from "../lib/api";
+import type { Product } from "../lib/types";
 import { formatMoney } from "../lib/utils";
 import { useCartStore } from "../stores/cart-store";
+
+const RELATED_STOPWORDS = new Set([
+  "and",
+  "the",
+  "with",
+  "model",
+  "diecast",
+  "premium",
+  "collector",
+  "inno64",
+  "mini",
+  "gt",
+  "tarmac",
+  "works",
+  "maisto",
+  "timemicro",
+  "ignition",
+  "kaido",
+  "house"
+]);
+
+function tokensForProduct(product: Product): Set<string> {
+  const raw = [
+    product.name,
+    product.slug,
+    product.description,
+    product.vehicle_brand.name,
+    product.scale.name,
+    ...product.tags.map((tag) => tag.name)
+  ].join(" ");
+  return new Set(
+    raw
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(/\s+/)
+      .filter((token) => token.length >= 2 && !RELATED_STOPWORDS.has(token))
+  );
+}
+
+function fuzzyTokenScore(left: Set<string>, right: Set<string>) {
+  let score = 0;
+  left.forEach((token) => {
+    right.forEach((candidate) => {
+      if (token.length >= 3 && candidate.length >= 3 && token !== candidate) {
+        if (token.includes(candidate) || candidate.includes(token)) score += 2;
+        else if (token.slice(0, 3) === candidate.slice(0, 3)) score += 1;
+      }
+    });
+  });
+  return Math.min(score, 10);
+}
+
+function relatedScore(product: Product, candidate: Product) {
+  const productTokens = tokensForProduct(product);
+  const candidateTokens = tokensForProduct(candidate);
+  const sharedTokens = [...productTokens].filter((token) => candidateTokens.has(token));
+  const sharedTags = product.tags.filter((tag) => candidate.tags.some((candidateTag) => candidateTag.slug === tag.slug));
+  const modelTokens = sharedTokens.filter((token) => /\d/.test(token) || token.length >= 4);
+
+  return (
+    (candidate.vehicle_brand.slug === product.vehicle_brand.slug ? 80 : 0) +
+    modelTokens.length * 24 +
+    sharedTags.length * 16 +
+    (candidate.scale.slug === product.scale.slug ? 14 : 0) +
+    sharedTokens.length * 5 +
+    fuzzyTokenScore(productTokens, candidateTokens) +
+    (candidate.brand.slug === product.brand.slug ? 4 : 0) +
+    candidate.like_count * 0.05
+  );
+}
+
+export function getRelatedProducts(product: Product, products: Product[], limit = 3) {
+  return products
+    .filter((item) => item.id !== product.id)
+    .map((item) => ({ item, score: relatedScore(product, item) }))
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => {
+      const scoreDelta = right.score - left.score;
+      if (scoreDelta !== 0) return scoreDelta;
+      return Date.parse(right.item.created_at) - Date.parse(left.item.created_at);
+    })
+    .slice(0, limit)
+    .map(({ item }) => item);
+}
 
 export function ProductPage() {
   const { slug = "" } = useParams();
@@ -26,9 +111,7 @@ export function ProductPage() {
   const product = productQuery.data;
   const related = useMemo(() => {
     if (!product) return [];
-    return (productsQuery.data?.items ?? [])
-      .filter((item) => item.id !== product.id && item.brand.slug === product.brand.slug)
-      .slice(0, 3);
+    return getRelatedProducts(product, productsQuery.data?.items ?? []);
   }, [product, productsQuery.data?.items]);
 
   if (productQuery.isLoading) {
@@ -78,14 +161,14 @@ export function ProductPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to browsing
         </button>
-        <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
-          <section className="space-y-3">
-            <div className="group relative overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
+        <div className="grid items-start gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+          <section className="min-w-0 space-y-3">
+            <div className="group relative aspect-[4/3] max-h-[70vh] min-h-0 w-full overflow-hidden rounded-lg border border-white/[0.08] bg-card shadow-soft">
               {image ? (
                 <img
                   src={imageUrl(image.url)}
                   alt={image.alt_text ?? product.name}
-                  className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.035]"
+                  className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"
                 />
               ) : (
                 <div className="grid aspect-[4/3] w-full place-items-center bg-muted text-sm text-muted-foreground">
@@ -93,11 +176,11 @@ export function ProductPage() {
                 </div>
               )}
             </div>
-            <div className="flex gap-3 overflow-x-auto">
+            <div className="flex max-w-full gap-3 overflow-x-auto pb-2">
               {product.images.map((item, index) => (
                 <button
                   key={item.id}
-                  className="h-20 w-24 shrink-0 overflow-hidden rounded-md border border-white/[0.08] opacity-75 transition hover:opacity-100 data-[active=true]:border-accent data-[active=true]:opacity-100"
+                  className="h-16 w-20 shrink-0 overflow-hidden rounded-md border border-white/[0.08] opacity-75 transition hover:opacity-100 data-[active=true]:border-accent data-[active=true]:opacity-100 sm:h-20 sm:w-24"
                   data-active={index === activeImage}
                   onClick={() => setActiveImage(index)}
                 >
@@ -107,7 +190,7 @@ export function ProductPage() {
             </div>
           </section>
 
-          <section className="space-y-6">
+          <section className="min-w-0 space-y-6">
             <div className="flex flex-wrap gap-2">
               <Badge className="bg-muted/45 text-foreground">{product.brand.name}</Badge>
               <Badge>{product.vehicle_brand.name}</Badge>
@@ -139,7 +222,7 @@ export function ProductPage() {
                 <p className="font-medium">{product.opening_parts_info ?? "Not specified"}</p>
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 border-t border-white/[0.08] pt-2 sm:grid-cols-2">
               <Button
                 disabled={product.quantity_remaining <= 0}
                 onClick={handleAddToCart}

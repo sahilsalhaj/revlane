@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     )
     whatsapp_number: str = "917975897308"
     upload_dir: str = "uploads"
+    supabase_url: str | None = None
+    supabase_service_role_key: str | None = None
+    supabase_storage_bucket: str = "products"
     rate_limit_per_minute: int = 120
 
     @field_validator("database_url", mode="before")
@@ -49,6 +52,8 @@ class Settings(BaseSettings):
     def require_persistent_database_in_production(self) -> "Settings":
         if running_on_render() and self.database_url.startswith("sqlite"):
             raise ValueError("DATABASE_URL must be set to a persistent Postgres URL on Render.")
+        if running_on_render() and (not self.supabase_url or not self.supabase_service_role_key):
+            raise ValueError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set for persistent uploads on Render.")
         return self
 
     @field_validator("backend_cors_origins", mode="before")

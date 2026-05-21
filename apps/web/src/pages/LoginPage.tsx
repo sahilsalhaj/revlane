@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { LogIn } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
@@ -20,6 +20,13 @@ function portalPathFor(user: User | null) {
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [sellerMode, setSellerMode] = useState<"login" | "signup">("login");
+  const [signupDraft, setSignupDraft] = useState({
+    shop_name: "",
+    email: "",
+    phone_number: "",
+    location: ""
+  });
   const customerToken = useCustomerAuthStore((state) => state.token);
   const customerUser = useCustomerAuthStore((state) => state.user);
   const sellerToken = useSellerAuthStore((state) => state.token);
@@ -49,6 +56,9 @@ export function LoginPage() {
       navigate(next === rolePath ? next : rolePath, { replace: true });
     }
   });
+  const sellerSignup = useMutation({
+    mutationFn: () => api.sellerSignup(signupDraft)
+  });
 
   if (expectedRole === "seller" && sellerToken && sellerUser?.role === "seller") return <Navigate to="/seller" replace />;
   if (expectedRole === "admin" && adminToken && adminUser?.role === "admin") return <Navigate to="/admin" replace />;
@@ -61,6 +71,12 @@ export function LoginPage() {
         ? "Login failed. Check the API server and try again."
         : null;
   const title = expectedRole === "admin" ? "Admin Login" : expectedRole === "seller" ? "Seller Login" : "Portal Login";
+  const signupMessage =
+    sellerSignup.error instanceof ApiError && sellerSignup.error.status === 409
+      ? "A seller application already exists for this email."
+      : sellerSignup.error
+        ? "Application could not be submitted. Check the fields and try again."
+        : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -79,6 +95,108 @@ export function LoginPage() {
             </p>
           </CardHeader>
           <CardContent>
+            {expectedRole === "seller" ? (
+              <div className="mb-4 grid grid-cols-2 gap-2 rounded-md border border-border bg-[#0c0d10] p-1">
+                <button
+                  type="button"
+                  className={`h-9 rounded-md text-sm font-medium transition ${sellerMode === "login" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  onClick={() => setSellerMode("login")}
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  className={`h-9 rounded-md text-sm font-medium transition ${sellerMode === "signup" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  onClick={() => setSellerMode("signup")}
+                >
+                  Signup
+                </button>
+              </div>
+            ) : null}
+
+            {expectedRole === "seller" && sellerMode === "signup" ? (
+              sellerSignup.data ? (
+                <div className="space-y-3 rounded-md border border-white/[0.08] bg-[#0c0d10] p-4">
+                  <p className="font-medium">Seller application submitted</p>
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    Your account is pending approval. Admin can approve it from the existing seller approvals panel.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      setSellerMode("login");
+                      setEmail(signupDraft.email);
+                    }}
+                  >
+                    Back to Login
+                  </Button>
+                </div>
+              ) : (
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    sellerSignup.mutate();
+                  }}
+                >
+                  <label className="block space-y-1.5" htmlFor="seller-shop-name">
+                    <span className="text-sm font-medium">Shop name</span>
+                    <Input
+                      id="seller-shop-name"
+                      name="shop_name"
+                      autoComplete="organization"
+                      required
+                      value={signupDraft.shop_name}
+                      onChange={(event) => setSignupDraft({ ...signupDraft, shop_name: event.target.value })}
+                    />
+                  </label>
+                  <label className="block space-y-1.5" htmlFor="seller-signup-email">
+                    <span className="text-sm font-medium">Email</span>
+                    <Input
+                      id="seller-signup-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      required
+                      value={signupDraft.email}
+                      onChange={(event) => setSignupDraft({ ...signupDraft, email: event.target.value })}
+                    />
+                  </label>
+                  <label className="block space-y-1.5" htmlFor="seller-phone">
+                    <span className="text-sm font-medium">Phone number</span>
+                    <Input
+                      id="seller-phone"
+                      name="phone_number"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required
+                      value={signupDraft.phone_number}
+                      onChange={(event) => setSignupDraft({ ...signupDraft, phone_number: event.target.value })}
+                    />
+                  </label>
+                  <label className="block space-y-1.5" htmlFor="seller-location">
+                    <span className="text-sm font-medium">Location</span>
+                    <Input
+                      id="seller-location"
+                      name="location"
+                      autoComplete="address-level2"
+                      required
+                      value={signupDraft.location}
+                      onChange={(event) => setSignupDraft({ ...signupDraft, location: event.target.value })}
+                    />
+                  </label>
+                  {signupMessage ? <p className="text-sm text-destructive">{signupMessage}</p> : null}
+                  <Button className="w-full" disabled={sellerSignup.isPending}>
+                    <UserPlus className="h-4 w-4" />
+                    Submit Application
+                  </Button>
+                </form>
+              )
+            ) : (
             <form className="space-y-4" onSubmit={submit}>
               <label className="block space-y-1.5" htmlFor="portal-email">
                 <span className="text-sm font-medium">Email</span>
@@ -114,6 +232,7 @@ export function LoginPage() {
                 Sign In
               </Button>
             </form>
+            )}
           </CardContent>
         </Card>
       </main>

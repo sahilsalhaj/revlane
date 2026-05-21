@@ -47,7 +47,7 @@ Date: 2026-05-20
 ## Remaining Limitations
 
 - Payments are intentionally not implemented; checkout remains WhatsApp-based as required.
-- Uploaded media still uses local filesystem storage. A production deployment should add S3/R2/Supabase Storage behind the existing upload boundary.
+- New uploaded media uses Supabase Storage when configured. The local `/media` route remains only for older rows and local development fallback.
 - Search is much stronger, but true large-scale fuzzy search should eventually move to PostgreSQL full text plus trigram indexes.
 - Frontend auth uses local storage for JWTs. This is acceptable for the current local-first SPA, but httpOnly cookie auth would be safer for a high-risk production marketplace.
 - npm audit still reports 5 moderate Vite/esbuild dev-server advisories. The suggested automated fix requires a breaking Vite major upgrade, so it was not force-applied.
@@ -57,4 +57,4 @@ Date: 2026-05-20
 
 The project is significantly stronger after the second pass and is suitable as a production-grade foundation/prototype. The core architecture, API boundaries, role enforcement, search behavior, local-first workflow, and responsive frontend are now meaningfully verified.
 
-Before taking real orders at scale, prioritize object storage for uploads, httpOnly cookie auth or a hardened token strategy, PostgreSQL search indexes, and full admin taxonomy editing UX.
+Before taking real orders at scale, prioritize httpOnly cookie auth or a hardened token strategy, PostgreSQL search indexes, and full admin taxonomy editing UX.

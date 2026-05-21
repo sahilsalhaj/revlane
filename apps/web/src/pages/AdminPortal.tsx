@@ -108,8 +108,13 @@ export function AdminPortal() {
               {sellers.map((seller) => (
                 <div key={seller.id} className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
                   <div>
-                    <p className="font-medium">{seller.full_name}</p>
+                    <p className="font-medium">{seller.shop_name ?? seller.full_name}</p>
                     <p className="text-sm text-muted-foreground">{seller.email}</p>
+                    {seller.phone_number || seller.location ? (
+                      <p className="text-xs text-muted-foreground">
+                        {[seller.phone_number, seller.location].filter(Boolean).join(" / ")}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge>{seller.seller_status}</Badge>

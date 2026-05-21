@@ -63,6 +63,10 @@ class ProductLikeOut(BaseModel):
     liked: bool
 
 
+class ProductImageOrderUpdate(BaseModel):
+    image_ids: list[str] = Field(min_length=1, max_length=5)
+
+
 class ProductOut(BaseModel):
     id: str
     created_at: datetime
