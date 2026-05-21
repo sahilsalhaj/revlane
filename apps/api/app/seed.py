@@ -30,9 +30,6 @@ def upsert_catalog(db, model, items: list[tuple[str, str]]):
         if record is None:
             record = model(name=name, slug=slug, is_active=True)
             db.add(record)
-        else:
-            record.name = name
-            record.is_active = True
         records[slug] = record
     db.flush()
     return records
@@ -120,25 +117,30 @@ def upsert_product(db, product: Product) -> Product:
         db.add(product)
         return product
 
-    existing_product.seller_id = product.seller_id
-    existing_product.brand_id = product.brand_id
-    existing_product.vehicle_brand_id = product.vehicle_brand_id
-    existing_product.scale_id = product.scale_id
-    existing_product.name = product.name
-    existing_product.description = product.description
-    existing_product.price = product.price
-    existing_product.quantity_remaining = product.quantity_remaining
-    existing_product.condition = product.condition
-    existing_product.opening_parts_info = product.opening_parts_info
-    existing_product.seller_internal_tag = product.seller_internal_tag
-    existing_product.is_featured = product.is_featured
-    existing_product.is_active = product.is_active
-    existing_product.search_document = product.search_document
-    existing_product.tags = product.tags
-    existing_product.images = [
-        ProductImage(url=image.url, alt_text=image.alt_text, sort_order=image.sort_order) for image in product.images
-    ]
+    if not existing_product.search_document:
+        existing_product.search_document = build_search_document_text(
+            existing_product.name,
+            existing_product.slug,
+            existing_product.description,
+            existing_product.brand.name if existing_product.brand else "",
+            existing_product.scale.name if existing_product.scale else "",
+            [tag.name for tag in existing_product.tags],
+            existing_product.seller_internal_tag,
+            vehicle_brand=existing_product.vehicle_brand.name if existing_product.vehicle_brand else "",
+        )
+    if not existing_product.images:
+        existing_product.images = [
+            ProductImage(url=image.url, alt_text=image.alt_text, sort_order=image.sort_order) for image in product.images
+        ]
     return existing_product
+
+
+def upsert_setting(db, key: str, value: str) -> SiteSetting:
+    setting = db.scalar(select(SiteSetting).where(SiteSetting.key == key))
+    if setting is None:
+        setting = SiteSetting(key=key, value=value)
+        db.add(setting)
+    return setting
 
 
 def run() -> None:
@@ -283,11 +285,7 @@ def run() -> None:
             "whatsapp_message_template": DEFAULT_TEMPLATE,
         }
         for key, value in settings_values.items():
-            setting = db.scalar(select(SiteSetting).where(SiteSetting.key == key))
-            if setting is None:
-                db.add(SiteSetting(key=key, value=value))
-            else:
-                setting.value = value
+            upsert_setting(db, key, value)
 
         db.commit()
     finally:

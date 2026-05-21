@@ -1,8 +1,16 @@
 import json
+import os
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SQLITE_FALLBACK_URL = "sqlite:///./dev.db"
+RENDER_ENV_MARKERS = ("RENDER", "RENDER_SERVICE_ID", "RENDER_EXTERNAL_HOSTNAME", "RENDER_INSTANCE_ID")
+
+
+def running_on_render() -> bool:
+    return any(os.getenv(marker) for marker in RENDER_ENV_MARKERS)
 
 
 class Settings(BaseSettings):
@@ -10,7 +18,7 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", extra="ignore", enable_decoding=False
     )
 
-    database_url: str = "sqlite:///./dev.db"
+    database_url: str = SQLITE_FALLBACK_URL
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
@@ -27,12 +35,21 @@ class Settings(BaseSettings):
 
     @field_validator("database_url", mode="before")
     @classmethod
-    def normalize_database_url(cls, value: str) -> str:
+    def normalize_database_url(cls, value: str | None) -> str:
+        if value is None or not str(value).strip():
+            return SQLITE_FALLBACK_URL
+        value = str(value).strip()
         if value.startswith("postgres://"):
             return f"postgresql+psycopg://{value.removeprefix('postgres://')}"
         if value.startswith("postgresql://"):
             return f"postgresql+psycopg://{value.removeprefix('postgresql://')}"
         return value
+
+    @model_validator(mode="after")
+    def require_persistent_database_in_production(self) -> "Settings":
+        if running_on_render() and self.database_url.startswith("sqlite"):
+            raise ValueError("DATABASE_URL must be set to a persistent Postgres URL on Render.")
+        return self
 
     @field_validator("backend_cors_origins", mode="before")
     @classmethod

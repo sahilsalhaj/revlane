@@ -5,13 +5,17 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.url import create_engine_kwargs, describe_database_url
 from app.models import *  # noqa: F401,F403
 
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+settings = get_settings()
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
+
+config.print_stdout(f"Running migrations against {describe_database_url(settings.database_url)}")
 
 target_metadata = Base.metadata
 
@@ -33,6 +37,7 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        **create_engine_kwargs(settings.database_url),
     )
 
     with connectable.connect() as connection:

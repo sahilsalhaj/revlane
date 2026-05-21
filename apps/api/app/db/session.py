@@ -1,14 +1,18 @@
 from collections.abc import Generator
+import logging
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
+from app.db.url import create_engine_kwargs, describe_database_url
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
 
-engine = create_engine(settings.database_url, pool_pre_ping=True, connect_args=connect_args)
+
+logger.info("Using database backend: %s", describe_database_url(settings.database_url))
+engine = create_engine(settings.database_url, **create_engine_kwargs(settings.database_url))
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -7,10 +8,14 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import admin, auth, catalog, checkout, products, seller
 from app.core.config import get_settings
 from app.core.rate_limit import InMemoryRateLimitMiddleware
+from app.db.url import describe_database_url
+
+logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    logger.info("Starting RevLane API with database backend: %s", describe_database_url(settings.database_url))
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
     app = FastAPI(title="RevLane API", version="0.1.0")
 

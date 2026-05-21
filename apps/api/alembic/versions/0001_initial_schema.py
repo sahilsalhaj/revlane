@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "0001_initial_schema"
 down_revision: str | None = None
@@ -17,8 +18,8 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    user_role = sa.Enum("customer", "seller", "admin", name="user_role")
-    seller_status = sa.Enum("pending", "approved", "rejected", name="seller_status")
+    user_role = postgresql.ENUM("customer", "seller", "admin", name="user_role", create_type=False)
+    seller_status = postgresql.ENUM("pending", "approved", "rejected", name="seller_status", create_type=False)
     user_role.create(op.get_bind(), checkfirst=True)
     seller_status.create(op.get_bind(), checkfirst=True)
 
