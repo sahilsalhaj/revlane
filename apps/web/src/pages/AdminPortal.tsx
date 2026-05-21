@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Settings, Tags, Trash2, Users } from "lucide-react";
+import { CheckCircle2, Plus, Settings, Tags, Trash2, Users } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -64,19 +64,29 @@ export function AdminPortal() {
     }
   });
   const createCatalogItem = useMutation({
-    mutationFn: ({ type, name }: { type: "brand" | "scale" | "tag"; name: string }) => {
+    mutationFn: ({ type, name }: { type: "brand" | "vehicleBrand" | "scale" | "tag"; name: string }) => {
       const payload = { name, slug: slugify(name) };
       if (type === "brand") return api.createBrand(token!, payload);
+      if (type === "vehicleBrand") return api.createVehicleBrand(token!, payload);
       if (type === "scale") return api.createScale(token!, payload);
       return api.createTag(token!, payload);
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
-        queryKey: [variables.type === "brand" ? "brands" : variables.type === "scale" ? "scales" : "tags"]
+        queryKey: [
+          variables.type === "brand"
+            ? "brands"
+            : variables.type === "vehicleBrand"
+              ? "vehicle-brands"
+              : variables.type === "scale"
+                ? "scales"
+                : "tags"
+        ]
       });
     }
   });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
+  const vehicleBrandsQuery = useQuery({ queryKey: ["vehicle-brands"], queryFn: api.vehicleBrands });
   const scalesQuery = useQuery({ queryKey: ["scales"], queryFn: api.scales });
   const tagsQuery = useQuery({ queryKey: ["tags"], queryFn: api.tags });
   const products = productsQuery.data ?? [];
@@ -203,12 +213,18 @@ export function AdminPortal() {
           </Card>
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-3">
+        <section className="grid gap-6 lg:grid-cols-2 xl:grid-cols-4">
           <Taxonomy
-            title="Brands"
+            title="Diecast Brands"
             items={(brandsQuery.data ?? []).map((brand) => brand.name)}
             isSaving={createCatalogItem.isPending}
             onAdd={(name) => createCatalogItem.mutate({ type: "brand", name })}
+          />
+          <Taxonomy
+            title="Vehicle Brands"
+            items={(vehicleBrandsQuery.data ?? []).map((brand) => brand.name)}
+            isSaving={createCatalogItem.isPending}
+            onAdd={(name) => createCatalogItem.mutate({ type: "vehicleBrand", name })}
           />
           <Taxonomy
             title="Scales"
@@ -306,12 +322,13 @@ function Taxonomy({
           <Input
             id={`admin-add-${title.toLowerCase()}`}
             name={`admin-add-${title.toLowerCase()}`}
-            placeholder={`Add ${title.toLowerCase()}`}
+            placeholder={`New ${title.toLowerCase().replace(" brands", " brand")}`}
             autoComplete="off"
             value={value}
             onChange={(event) => setValue(event.target.value)}
           />
-          <Button type="submit" variant="outline" disabled={isSaving || !value.trim()}>
+          <Button type="submit" disabled={isSaving || !value.trim()}>
+            <Plus className="h-4 w-4" />
             Add
           </Button>
         </form>

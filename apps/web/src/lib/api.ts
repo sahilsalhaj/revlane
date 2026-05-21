@@ -103,6 +103,8 @@ export const api = {
   adminSettings: (token: string) => request<SiteSettings>("/admin/settings", { token }),
   createBrand: (token: string, payload: { name: string; slug: string }) =>
     request<CatalogItem>("/admin/brands", { method: "POST", token, body: JSON.stringify(payload) }),
+  createVehicleBrand: (token: string, payload: { name: string; slug: string }) =>
+    request<CatalogItem>("/admin/vehicle-brands", { method: "POST", token, body: JSON.stringify(payload) }),
   createScale: (token: string, payload: { name: string; slug: string }) =>
     request<CatalogItem>("/admin/scales", { method: "POST", token, body: JSON.stringify(payload) }),
   createTag: (token: string, payload: { name: string; slug: string }) =>

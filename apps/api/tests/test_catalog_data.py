@@ -11,4 +11,6 @@ def test_diecast_brand_catalog_includes_premium_additions():
         "motorhelix",
         "street-buster",
         "demon-king",
+        "star-race",
+        "tpc",
     }.issubset(brand_slugs)
