@@ -57,6 +57,8 @@ export const api = {
       body: JSON.stringify(payload)
     }),
   me: (token: string) => request<User>("/auth/me", { token }),
+  withdrawSellerApplication: (token: string) =>
+    request<void>("/auth/seller-application", { method: "DELETE", token }),
   products: (query = "") => request<ProductListResponse>(`/products${query}`),
   product: (slug: string) => request<Product>(`/products/${slug}`),
   updateProductLike: (productId: string, liked: boolean) =>
@@ -99,6 +101,12 @@ export const api = {
   adminSellers: (token: string) => request<Seller[]>("/admin/sellers", { token }),
   adminProducts: (token: string) => request<Product[]>("/admin/products", { token }),
   adminSettings: (token: string) => request<SiteSettings>("/admin/settings", { token }),
+  createBrand: (token: string, payload: { name: string; slug: string }) =>
+    request<CatalogItem>("/admin/brands", { method: "POST", token, body: JSON.stringify(payload) }),
+  createScale: (token: string, payload: { name: string; slug: string }) =>
+    request<CatalogItem>("/admin/scales", { method: "POST", token, body: JSON.stringify(payload) }),
+  createTag: (token: string, payload: { name: string; slug: string }) =>
+    request<CatalogItem>("/admin/tags", { method: "POST", token, body: JSON.stringify(payload) }),
   updateAdminSettings: (token: string, payload: Partial<SiteSettings>) =>
     request<SiteSettings>("/admin/settings", { method: "PATCH", token, body: JSON.stringify(payload) }),
   updateSellerApproval: (token: string, sellerId: string, seller_status: Seller["seller_status"]) =>
@@ -106,7 +114,9 @@ export const api = {
       method: "PATCH",
       token,
       body: JSON.stringify({ seller_status })
-    })
+    }),
+  deletePendingSeller: (token: string, sellerId: string) =>
+    request<void>(`/admin/sellers/${sellerId}`, { method: "DELETE", token })
 };
 
 export function imageUrl(url: string | undefined): string | undefined {

@@ -11,6 +11,8 @@ DIECAST_BRANDS: list[tuple[str, str]] = [
     ("MotorHelix", "motorhelix"),
     ("Street Buster", "street-buster"),
     ("Demon King", "demon-king"),
+    ("Star Race", "star-race"),
+    ("TPC", "tpc"),
 ]
 
 

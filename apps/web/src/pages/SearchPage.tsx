@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { FilterBar } from "../components/filter-bar";
 import { ProductCard } from "../components/product-card";
 import { Seo } from "../components/seo";
 import { Skeleton } from "../components/ui/skeleton";
+import { Button } from "../components/ui/button";
 import { api } from "../lib/api";
 
 type SearchFilters = {
@@ -88,7 +89,12 @@ export function SearchPage() {
               Browse verified collector listings with separate diecast and vehicle brand filters.
             </p>
           </div>
-          <p className="text-sm text-muted-foreground">{filteredProducts.length} listings</p>
+          <div className="flex items-center gap-3">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/">Back to Home</Link>
+            </Button>
+            <p className="text-sm text-muted-foreground">{filteredProducts.length} listings</p>
+          </div>
         </div>
         <FilterBar
           brands={brandsQuery.data ?? []}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Settings, Tags, Users } from "lucide-react";
-import type { ReactNode } from "react";
+import { CheckCircle2, Settings, Tags, Trash2, Users } from "lucide-react";
+import type { FormEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -49,11 +49,31 @@ export function AdminPortal() {
       queryClient.invalidateQueries({ queryKey: ["admin-analytics", token] });
     }
   });
+  const deletePendingSeller = useMutation({
+    mutationFn: (id: string) => api.deletePendingSeller(token!, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-sellers", token] });
+      queryClient.invalidateQueries({ queryKey: ["admin-analytics", token] });
+    }
+  });
   const updateSettings = useMutation({
     mutationFn: () => api.updateAdminSettings(token!, settingsDraft),
     onSuccess: (settings) => {
       setSettingsDraft(settings);
       queryClient.invalidateQueries({ queryKey: ["admin-settings", token] });
+    }
+  });
+  const createCatalogItem = useMutation({
+    mutationFn: ({ type, name }: { type: "brand" | "scale" | "tag"; name: string }) => {
+      const payload = { name, slug: slugify(name) };
+      if (type === "brand") return api.createBrand(token!, payload);
+      if (type === "scale") return api.createScale(token!, payload);
+      return api.createTag(token!, payload);
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: [variables.type === "brand" ? "brands" : variables.type === "scale" ? "scales" : "tags"]
+      });
     }
   });
   const brandsQuery = useQuery({ queryKey: ["brands"], queryFn: api.brands });
@@ -104,7 +124,7 @@ export function AdminPortal() {
             <CardHeader>
               <CardTitle>Seller Approvals</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="max-h-96 space-y-3 overflow-y-auto pr-2">
               {sellers.map((seller) => (
                 <div key={seller.id} className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
                   <div>
@@ -133,9 +153,23 @@ export function AdminPortal() {
                     >
                       Reject
                     </Button>
+                    {seller.seller_status === "pending" ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={deletePendingSeller.isPending}
+                        onClick={() => deletePendingSeller.mutate(seller.id)}
+                        aria-label={`Remove ${seller.shop_name ?? seller.full_name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               ))}
+              {!sellersQuery.isLoading && sellers.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No seller requests.</p>
+              ) : null}
             </CardContent>
           </Card>
 
@@ -170,9 +204,24 @@ export function AdminPortal() {
         </section>
 
         <section className="grid gap-6 lg:grid-cols-3">
-          <Taxonomy title="Brands" items={(brandsQuery.data ?? []).map((brand) => brand.name)} />
-          <Taxonomy title="Scales" items={(scalesQuery.data ?? []).map((scale) => scale.name)} />
-          <Taxonomy title="Tags" items={(tagsQuery.data ?? []).map((tag) => tag.name)} />
+          <Taxonomy
+            title="Brands"
+            items={(brandsQuery.data ?? []).map((brand) => brand.name)}
+            isSaving={createCatalogItem.isPending}
+            onAdd={(name) => createCatalogItem.mutate({ type: "brand", name })}
+          />
+          <Taxonomy
+            title="Scales"
+            items={(scalesQuery.data ?? []).map((scale) => scale.name)}
+            isSaving={createCatalogItem.isPending}
+            onAdd={(name) => createCatalogItem.mutate({ type: "scale", name })}
+          />
+          <Taxonomy
+            title="Tags"
+            items={(tagsQuery.data ?? []).map((tag) => tag.name)}
+            isSaving={createCatalogItem.isPending}
+            onAdd={(name) => createCatalogItem.mutate({ type: "tag", name })}
+          />
         </section>
 
         <Card>
@@ -219,19 +268,53 @@ function Metric({ icon, label, value }: { icon: ReactNode; label: string; value:
   );
 }
 
-function Taxonomy({ title, items }: { title: string; items: string[] }) {
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function Taxonomy({
+  title,
+  items,
+  isSaving,
+  onAdd
+}: {
+  title: string;
+  items: string[];
+  isSaving: boolean;
+  onAdd: (name: string) => void;
+}) {
+  const [value, setValue] = useState("");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const name = value.trim();
+    if (!name) return;
+    onAdd(name);
+    setValue("");
+  }
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Input
-          id={`admin-add-${title.toLowerCase()}`}
-          name={`admin-add-${title.toLowerCase()}`}
-          placeholder={`Add ${title.toLowerCase()}`}
-          autoComplete="off"
-        />
+        <form className="flex gap-2" onSubmit={submit}>
+          <Input
+            id={`admin-add-${title.toLowerCase()}`}
+            name={`admin-add-${title.toLowerCase()}`}
+            placeholder={`Add ${title.toLowerCase()}`}
+            autoComplete="off"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <Button type="submit" variant="outline" disabled={isSaving || !value.trim()}>
+            Add
+          </Button>
+        </form>
         <div className="flex flex-wrap gap-2">
           {items.map((item) => (
             <Badge key={item}>{item}</Badge>

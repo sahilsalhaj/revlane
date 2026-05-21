@@ -300,3 +300,26 @@ def test_pending_seller_can_login_but_cannot_access_inventory_until_approved(
         },
     )
     assert approved_create.status_code == 201
+
+
+def test_admin_can_remove_pending_seller_only(client: TestClient, seeded_marketplace: dict[str, object], db_session):
+    admin = seeded_marketplace["admin"]
+    approved_seller = seeded_marketplace["seller"]
+    assert isinstance(admin, User)
+    assert isinstance(approved_seller, User)
+    pending = User(
+        email="stale@example.com",
+        full_name="Stale Seller",
+        password_hash=hash_password("password"),
+        role="seller",
+        seller_status="pending",
+    )
+    db_session.add(pending)
+    db_session.commit()
+
+    blocked = client.delete(f"/api/admin/sellers/{approved_seller.id}", headers=auth_header(admin))
+    removed = client.delete(f"/api/admin/sellers/{pending.id}", headers=auth_header(admin))
+
+    assert blocked.status_code == 400
+    assert removed.status_code == 204
+    assert db_session.get(User, pending.id) is None

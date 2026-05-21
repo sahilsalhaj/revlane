@@ -76,6 +76,17 @@ def update_seller_approval(
     return seller
 
 
+@router.delete("/sellers/{seller_id}", status_code=204)
+def delete_pending_seller(seller_id: str, db: Session = Depends(get_db)) -> None:
+    seller = db.get(User, seller_id)
+    if seller is None or seller.role != "seller":
+        raise HTTPException(status_code=404, detail="Seller not found")
+    if seller.seller_status != "pending":
+        raise HTTPException(status_code=400, detail="Only pending seller requests can be removed")
+    db.delete(seller)
+    db.commit()
+
+
 @router.get("/products", response_model=list[ProductOut])
 def products(db: Session = Depends(get_db)) -> list[Product]:
     return list(

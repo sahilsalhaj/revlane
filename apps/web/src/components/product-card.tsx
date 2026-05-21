@@ -12,9 +12,11 @@ import { ProductLikeButton } from "./product-like-button";
 
 export function ProductCard({ product }: { product: Product }) {
   const add = useCartStore((state) => state.add);
+  const cartQuantity = useCartStore((state) => state.items[product.id]?.quantity ?? 0);
   const [justAdded, setJustAdded] = useState(false);
   const image = product.images[0];
   const outOfStock = product.quantity_remaining <= 0;
+  const inCart = cartQuantity > 0;
 
   function addToCart() {
     add(product);
@@ -59,9 +61,12 @@ export function ProductCard({ product }: { product: Product }) {
           </h3>
         </Link>
         <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-          <p className="text-lg font-semibold tracking-tight">{formatMoney(product.price)}</p>
+          <div>
+            <p className="text-lg font-semibold tracking-tight">{formatMoney(product.price)}</p>
+            {inCart ? <p className="text-xs font-medium text-accent">In cart: {cartQuantity}</p> : null}
+          </div>
           <Button size="sm" disabled={outOfStock} className={justAdded ? "cart-added" : ""} onClick={addToCart}>
-            Add
+            {inCart ? "Add more" : "Add"}
           </Button>
         </div>
       </div>

@@ -60,3 +60,13 @@ def seller_signup(payload: SellerSignupRequest, db: Session = Depends(get_db)) -
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)) -> User:
     return user
+
+
+@router.delete("/seller-application", status_code=204)
+def withdraw_seller_application(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> None:
+    if user.role != "seller" or user.seller_status != "pending":
+        raise HTTPException(status_code=400, detail="Only pending seller applications can be withdrawn")
+    db.delete(user)
+    db.commit()

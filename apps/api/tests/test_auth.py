@@ -133,3 +133,43 @@ def test_seller_signup_rejects_duplicate_email(client, db_session):
     )
 
     assert response.status_code == 409
+
+
+def test_pending_seller_can_withdraw_application(client, db_session):
+    seller = User(
+        email="withdraw@example.com",
+        full_name="Withdraw Seller",
+        password_hash=hash_password("password"),
+        role="seller",
+        seller_status="pending",
+    )
+    db_session.add(seller)
+    db_session.commit()
+
+    response = client.delete(
+        "/api/auth/seller-application",
+        headers={"Authorization": f"Bearer {create_access_token(seller.id, seller.role)}"},
+    )
+
+    assert response.status_code == 204
+    assert db_session.get(User, seller.id) is None
+
+
+def test_approved_seller_cannot_withdraw_application(client, db_session):
+    seller = User(
+        email="approved-withdraw@example.com",
+        full_name="Approved Seller",
+        password_hash=hash_password("password"),
+        role="seller",
+        seller_status="approved",
+    )
+    db_session.add(seller)
+    db_session.commit()
+
+    response = client.delete(
+        "/api/auth/seller-application",
+        headers={"Authorization": f"Bearer {create_access_token(seller.id, seller.role)}"},
+    )
+
+    assert response.status_code == 400
+    assert db_session.get(User, seller.id) is not None
