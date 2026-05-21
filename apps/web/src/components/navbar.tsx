@@ -39,7 +39,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-background/90 shadow-[0_10px_35px_rgba(0,0,0,0.22)] backdrop-blur-xl">
-      <div className="container-pad grid h-[66px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:h-[74px] sm:gap-5">
+      <div className="container-pad grid h-[66px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sm:h-[74px] sm:gap-6">
         <nav className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           <Button asChild variant="ghost" size="icon" className={iconButtonClass}>
             <Link to="/" aria-label="Home">
@@ -50,7 +50,7 @@ export function Navbar() {
             asChild
             variant="ghost"
             size="sm"
-            className="hidden h-11 rounded-md px-4 text-xs uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground sm:inline-flex"
+            className="hidden h-11 rounded-md px-5 text-xs uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground sm:inline-flex"
           >
             <NavLink to="/search">Browse</NavLink>
           </Button>
@@ -85,7 +85,7 @@ export function Navbar() {
               submitSearch();
             }}
           >
-            <div className="relative w-[clamp(240px,24vw,330px)]">
+            <div className="relative w-[clamp(210px,18vw,280px)]">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="desktop-site-search"
