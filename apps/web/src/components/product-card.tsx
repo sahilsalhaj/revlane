@@ -10,7 +10,19 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { ProductLikeButton } from "./product-like-button";
 
-export function ProductCard({ product }: { product: Product }) {
+type ProductCardProps = {
+  product: Product;
+  imageFetchPriority?: "high" | "low" | "auto";
+  imageLoading?: "eager" | "lazy";
+  imageSizes?: string;
+};
+
+export function ProductCard({
+  product,
+  imageFetchPriority = "auto",
+  imageLoading = "lazy",
+  imageSizes = "(min-width: 1024px) 31vw, (min-width: 640px) 46vw, calc(100vw - 2rem)"
+}: ProductCardProps) {
   const add = useCartStore((state) => state.add);
   const cartQuantity = useCartStore((state) => state.items[product.id]?.quantity ?? 0);
   const [justAdded, setJustAdded] = useState(false);
@@ -37,7 +49,12 @@ export function ProductCard({ product }: { product: Product }) {
             <img
               src={imageUrl(image.url)}
               alt={image.alt_text ?? product.name}
-              loading="lazy"
+              width={800}
+              height={600}
+              loading={imageLoading}
+              fetchPriority={imageFetchPriority}
+              decoding="async"
+              sizes={imageSizes}
               className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.045]"
             />
           ) : (

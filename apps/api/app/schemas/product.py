@@ -23,7 +23,7 @@ class ProductBase(BaseModel):
     vehicle_brand_id: str
     scale_id: str
     price: Decimal = Field(ge=0)
-    quantity_remaining: int = Field(ge=0)
+    quantity_remaining: int = Field(default=1, ge=0)
     condition: str = Field(default="New", min_length=2, max_length=80)
     opening_parts_info: str | None = Field(default=None, max_length=240)
     seller_internal_tag: str | None = Field(default=None, max_length=80)

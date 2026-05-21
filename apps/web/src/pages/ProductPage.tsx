@@ -107,8 +107,12 @@ export function ProductPage() {
   const [activeImage, setActiveImage] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
   const productQuery = useQuery({ queryKey: ["product", slug], queryFn: () => api.product(slug) });
-  const productsQuery = useQuery({ queryKey: ["products"], queryFn: () => api.products() });
   const product = productQuery.data;
+  const productsQuery = useQuery({
+    queryKey: ["products", "related"],
+    queryFn: () => api.products("?limit=24"),
+    enabled: Boolean(product)
+  });
   const related = useMemo(() => {
     if (!product) return [];
     return getRelatedProducts(product, productsQuery.data?.items ?? []);
@@ -168,6 +172,12 @@ export function ProductPage() {
                 <img
                   src={imageUrl(image.url)}
                   alt={image.alt_text ?? product.name}
+                  width={1600}
+                  height={1200}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  sizes="(min-width: 1024px) 52vw, calc(100vw - 2rem)"
                   className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"
                 />
               ) : (
@@ -184,7 +194,16 @@ export function ProductPage() {
                   data-active={index === activeImage}
                   onClick={() => setActiveImage(index)}
                 >
-                  <img src={imageUrl(item.url)} alt={item.alt_text} className="h-full w-full object-cover" />
+                  <img
+                    src={imageUrl(item.url)}
+                    alt={item.alt_text}
+                    width={96}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
+                    sizes="96px"
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -249,7 +268,7 @@ export function ProductPage() {
             <h2 className="text-2xl font-semibold tracking-tight">Related Products</h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((item) => (
-                <ProductCard key={item.id} product={item} />
+                <ProductCard key={item.id} product={item} imageFetchPriority="low" />
               ))}
             </div>
           </section>

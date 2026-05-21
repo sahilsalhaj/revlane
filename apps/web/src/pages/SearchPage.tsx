@@ -116,8 +116,13 @@ export function SearchPage() {
           </div>
         ) : filteredProducts.length ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {filteredProducts.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                imageLoading={index < 3 ? "eager" : "lazy"}
+                imageFetchPriority={index === 0 ? "high" : "auto"}
+              />
             ))}
           </div>
         ) : (

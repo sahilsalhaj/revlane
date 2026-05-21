@@ -1,5 +1,6 @@
 from pathlib import Path
 from posixpath import basename
+from io import BytesIO
 from shutil import copyfile
 from urllib.parse import quote, unquote, urlparse
 from uuid import uuid4
@@ -7,11 +8,13 @@ import logging
 
 import httpx
 from fastapi import HTTPException, UploadFile
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import get_settings
 
 ALLOWED_CONTENT_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+MAX_WEB_IMAGE_EDGE = 2400
 logger = logging.getLogger(__name__)
 
 
@@ -64,18 +67,70 @@ def validate_product_image(data: bytes, content_type: str) -> str:
     return extension
 
 
+def optimize_product_image(data: bytes, content_type: str, extension: str) -> bytes:
+    try:
+        with Image.open(BytesIO(data)) as candidate:
+            candidate.verify()
+        with Image.open(BytesIO(data)) as source:
+            image = ImageOps.exif_transpose(source)
+            width, height = image.size
+            longest_edge = max(width, height)
+            if longest_edge <= MAX_WEB_IMAGE_EDGE:
+                return data
+
+            scale = MAX_WEB_IMAGE_EDGE / longest_edge
+            target_size = (max(1, round(width * scale)), max(1, round(height * scale)))
+            resized = image.resize(target_size, Image.Resampling.LANCZOS)
+
+            output = BytesIO()
+            if content_type == "image/jpeg":
+                if resized.mode not in {"RGB", "L"}:
+                    resized = resized.convert("RGB")
+                resized.save(output, format="JPEG", quality=92, optimize=True, progressive=True)
+            elif content_type == "image/png":
+                resized.save(output, format="PNG", optimize=True, compress_level=6)
+            elif content_type == "image/webp":
+                resized.save(output, format="WEBP", quality=92, method=4)
+            else:
+                return data
+    except (OSError, UnidentifiedImageError) as exc:
+        logger.warning(
+            "image_upload.validation_failed reason=decode_failed content_type=%s extension=%s size=%s",
+            content_type,
+            extension,
+            len(data),
+        )
+        raise HTTPException(status_code=400, detail="Uploaded file content does not match a supported image format") from exc
+
+    optimized = output.getvalue()
+    logger.info(
+        "image_upload.optimized content_type=%s extension=%s original_size=%s optimized_size=%s original_dimensions=%sx%s optimized_dimensions=%sx%s",
+        content_type,
+        extension,
+        len(data),
+        len(optimized),
+        width,
+        height,
+        target_size[0],
+        target_size[1],
+    )
+    return optimized
+
+
 async def save_product_image(file: UploadFile, upload_dir: str | None = None) -> str:
     content_type = file.content_type or ""
     data = await file.read()
     extension = validate_product_image(data, content_type)
+    upload_data = optimize_product_image(data, content_type, extension)
     logger.info(
-        "image_upload.file_received filename=%r content_type=%s extension=%s size=%s payload_shape=multipart_field_files",
+        "image_upload.file_received filename=%r content_type=%s extension=%s size=%s upload_size=%s payload_shape=multipart_field_files",
         file.filename,
         content_type,
         extension,
         len(data),
+        len(upload_data),
     )
-    return await upload_product_image_to_supabase(data, content_type, extension, filename=file.filename)
+    return await upload_product_image_to_supabase(upload_data, content_type, extension, filename=file.filename)
 
 
 async def upload_product_image_to_supabase(data: bytes, content_type: str, extension: str, filename: str | None = None) -> str:

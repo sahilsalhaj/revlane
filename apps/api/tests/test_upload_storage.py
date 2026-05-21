@@ -1,4 +1,16 @@
+from io import BytesIO
+
+import pytest
+from PIL import Image
+
 from app.services import uploads
+
+
+def make_image_bytes(size: tuple[int, int], image_format: str = "JPEG") -> bytes:
+    image = Image.new("RGB", size, color=(180, 20, 20))
+    output = BytesIO()
+    image.save(output, format=image_format, quality=95)
+    return output.getvalue()
 
 
 def test_supabase_public_url_path_extraction(monkeypatch):
@@ -16,6 +28,32 @@ def test_product_image_validation_allows_supabase_10mb_limit():
     data = b"\x89PNG\r\n\x1a\n" + b"0" * (6 * 1024 * 1024)
 
     assert uploads.validate_product_image(data, "image/png") == ".png"
+
+
+def test_product_image_optimization_leaves_web_sized_images_untouched():
+    data = make_image_bytes((1200, 900))
+
+    assert uploads.optimize_product_image(data, "image/jpeg", ".jpg") == data
+
+
+def test_product_image_optimization_resizes_oversized_uploads():
+    data = make_image_bytes((3200, 2400))
+
+    optimized = uploads.optimize_product_image(data, "image/jpeg", ".jpg")
+
+    with Image.open(BytesIO(optimized)) as image:
+        assert image.size == (2400, 1800)
+        assert image.format == "JPEG"
+    assert len(optimized) < len(data)
+
+
+def test_product_image_optimization_rejects_invalid_image_bytes():
+    data = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+
+    with pytest.raises(uploads.HTTPException) as exc:
+        uploads.optimize_product_image(data, "image/png", ".png")
+
+    assert exc.value.status_code == 400
 
 
 def test_seed_image_uses_supabase_when_configured(monkeypatch, tmp_path):

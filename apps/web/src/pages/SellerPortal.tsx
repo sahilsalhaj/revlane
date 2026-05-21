@@ -38,7 +38,7 @@ const emptyDraft: ProductDraft = {
   vehicle_brand_id: "",
   scale_id: "",
   price: "",
-  quantity_remaining: "",
+  quantity_remaining: "1",
   opening_parts_info: ""
 };
 
@@ -90,7 +90,7 @@ export function SellerPortal() {
       ...draft,
       description: generatedDescription,
       price: Number(draft.price || 0),
-      quantity_remaining: Number(draft.quantity_remaining || 0),
+      quantity_remaining: Number(draft.quantity_remaining || 1),
       condition: "New",
       opening_parts_info: draft.opening_parts_info || null,
       seller_internal_tag: null,

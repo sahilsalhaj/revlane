@@ -52,6 +52,11 @@ export function CartPage() {
                   <img
                     src={imageUrl(line.product.images[0].url)}
                     alt={line.product.name}
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    decoding="async"
+                    sizes="96px"
                     className="h-24 w-24 rounded-md object-cover"
                   />
                 ) : (
