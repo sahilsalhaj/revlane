@@ -1,3 +1,4 @@
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.core.security import hash_password
@@ -171,6 +172,34 @@ def test_seller_image_upload_stores_public_storage_url(client: TestClient, seede
 
     assert response.status_code == 200
     assert response.json()["images"][-1]["url"].startswith("https://example.supabase.co/storage/v1/object/public/")
+
+
+def test_seller_multi_image_upload_keeps_successful_images(
+    client: TestClient, seeded_marketplace: dict[str, object], monkeypatch
+):
+    seller = seeded_marketplace["seller"]
+    product = seeded_marketplace["product"]
+    assert isinstance(seller, User)
+
+    async def fake_save_product_image(file, upload_dir):
+        if file.filename == "bad.png":
+            raise HTTPException(status_code=400, detail="bad image")
+        return f"https://example.supabase.co/storage/v1/object/public/products/seller-products/{file.filename}"
+
+    monkeypatch.setattr("app.api.routes.seller.save_product_image", fake_save_product_image)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+    response = client.post(
+        f"/api/seller/products/{product.id}/images",
+        headers=auth_header(seller),
+        files=[
+            ("files", ("good.png", png, "image/png")),
+            ("files", ("bad.png", png, "image/png")),
+        ],
+    )
+
+    assert response.status_code == 200
+    assert response.headers["X-Image-Upload-Failed-Count"] == "1"
+    assert response.json()["images"][-1]["url"].endswith("/good.png")
 
 
 def test_seller_delete_image_removes_storage_before_metadata(

@@ -3,6 +3,7 @@ from posixpath import basename
 from shutil import copyfile
 from urllib.parse import quote, unquote, urlparse
 from uuid import uuid4
+import logging
 
 import httpx
 from fastapi import HTTPException, UploadFile
@@ -10,7 +11,8 @@ from fastapi import HTTPException, UploadFile
 from app.core.config import get_settings
 
 ALLOWED_CONTENT_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
-MAX_UPLOAD_SIZE = 5 * 1024 * 1024
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+logger = logging.getLogger(__name__)
 
 
 class SupabaseStorageError(RuntimeError):
@@ -51,10 +53,13 @@ def has_valid_image_signature(data: bytes, content_type: str) -> bool:
 def validate_product_image(data: bytes, content_type: str) -> str:
     extension = ALLOWED_CONTENT_TYPES.get(content_type)
     if extension is None:
+        logger.warning("image_upload.validation_failed reason=unsupported_content_type content_type=%s size=%s", content_type, len(data))
         raise HTTPException(status_code=400, detail="Only JPG, PNG, and WebP images are allowed")
     if len(data) > MAX_UPLOAD_SIZE:
-        raise HTTPException(status_code=400, detail="Image must be 5MB or smaller")
+        logger.warning("image_upload.validation_failed reason=size_limit content_type=%s extension=%s size=%s max_size=%s", content_type, extension, len(data), MAX_UPLOAD_SIZE)
+        raise HTTPException(status_code=400, detail="Image must be 10MB or smaller")
     if not has_valid_image_signature(data, content_type):
+        logger.warning("image_upload.validation_failed reason=signature_mismatch content_type=%s extension=%s size=%s", content_type, extension, len(data))
         raise HTTPException(status_code=400, detail="Uploaded file content does not match a supported image format")
     return extension
 
@@ -63,21 +68,46 @@ async def save_product_image(file: UploadFile, upload_dir: str | None = None) ->
     content_type = file.content_type or ""
     data = await file.read()
     extension = validate_product_image(data, content_type)
-    return await upload_product_image_to_supabase(data, content_type, extension)
+    logger.info(
+        "image_upload.file_received filename=%r content_type=%s extension=%s size=%s payload_shape=multipart_field_files",
+        file.filename,
+        content_type,
+        extension,
+        len(data),
+    )
+    return await upload_product_image_to_supabase(data, content_type, extension, filename=file.filename)
 
 
-async def upload_product_image_to_supabase(data: bytes, content_type: str, extension: str) -> str:
+async def upload_product_image_to_supabase(data: bytes, content_type: str, extension: str, filename: str | None = None) -> str:
+    object_path = f"seller-products/{uuid4().hex}{extension}"
     try:
         supabase_url, service_role_key, bucket = storage_config()
-        object_path = f"seller-products/{uuid4().hex}{extension}"
         encoded_path = quote(object_path, safe="/")
         upload_url = f"{supabase_url}/storage/v1/object/{bucket}/{encoded_path}"
         headers = storage_headers(service_role_key, content_type)
         headers["x-upsert"] = "false"
+        logger.info(
+            "image_upload.supabase_start filename=%r content_type=%s extension=%s object_path=%s size=%s upsert=false",
+            filename,
+            content_type,
+            extension,
+            object_path,
+            len(data),
+        )
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.post(upload_url, content=data, headers=headers)
+            response_text = response.text[:1000]
+            logger.info(
+                "image_upload.supabase_response filename=%r object_path=%s status=%s body=%r duplicate_collision=%s",
+                filename,
+                object_path,
+                response.status_code,
+                response_text,
+                response.status_code == 409,
+            )
             response.raise_for_status()
     except (httpx.HTTPError, SupabaseStorageError) as exc:
+        logger.exception("image_upload.supabase_failed filename=%r object_path=%s content_type=%s extension=%s", filename, object_path, content_type, extension)
         raise HTTPException(status_code=502, detail="Image storage upload failed") from exc
     return f"{supabase_url}/storage/v1/object/public/{bucket}/{encoded_path}"
 

@@ -36,4 +36,22 @@ describe("api client", () => {
     const headers = fetchMock.mock.calls[0][1].headers as Headers;
     expect(headers.get("Authorization")).toBe("Bearer token-123");
   });
+
+  it("sends product images as multipart files", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ images: [] })
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const file = new File(["image"], "upload.png", { type: "image/png" });
+    await api.uploadSellerProductImages("token-123", "product-1", [file]);
+
+    const init = fetchMock.mock.calls[0][1];
+    const headers = init.headers as Headers;
+    const body = init.body as FormData;
+    expect(headers.get("Content-Type")).toBeNull();
+    expect(body.getAll("files")).toEqual([file]);
+  });
 });

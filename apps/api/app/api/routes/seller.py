@@ -1,7 +1,8 @@
 import re
 import unicodedata
+import logging
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -18,6 +19,7 @@ from app.services.uploads import delete_product_image_file, save_product_image
 router = APIRouter(prefix="/seller", tags=["seller"])
 MAX_PRODUCT_IMAGES = 5
 SLUG_PATTERN = re.compile(r"[^a-z0-9]+")
+logger = logging.getLogger(__name__)
 
 
 def load_product_for_seller(db: Session, product_id: str, seller_id: str) -> Product:
@@ -162,18 +164,47 @@ def delete_product(
 @router.post("/products/{product_id}/images", response_model=ProductOut)
 async def upload_images(
     product_id: str,
+    response: Response,
     files: list[UploadFile] = File(...),
     seller: User = Depends(require_seller),
     db: Session = Depends(get_db),
 ) -> Product:
     product = load_product_for_seller(db, product_id, seller.id)
     settings = get_settings()
+    logger.info(
+        "seller_image_upload.request product_id=%s seller_id=%s existing_images=%s file_count=%s filenames=%s content_types=%s",
+        product.id,
+        seller.id,
+        len(product.images),
+        len(files),
+        [file.filename for file in files],
+        [file.content_type for file in files],
+    )
     if len(product.images) + len(files) > MAX_PRODUCT_IMAGES:
         raise HTTPException(status_code=400, detail="A product can have up to 5 images")
     start_order = len(product.images)
+    failures: list[tuple[int, str]] = []
     for index, file in enumerate(files, start=start_order):
-        url = await save_product_image(file, settings.upload_dir)
-        product.images.append(ProductImage(url=url, alt_text=product.name, sort_order=index))
+        try:
+            url = await save_product_image(file, settings.upload_dir)
+        except HTTPException as exc:
+            failures.append((exc.status_code, str(exc.detail)))
+            logger.warning(
+                "seller_image_upload.file_failed product_id=%s filename=%r content_type=%s status=%s detail=%r",
+                product.id,
+                file.filename,
+                file.content_type,
+                exc.status_code,
+                exc.detail,
+            )
+            continue
+        product.images.append(ProductImage(url=url, alt_text=product.name, sort_order=index - len(failures)))
+    if failures and len(failures) == len(files):
+        first_status, first_detail = failures[0]
+        raise HTTPException(status_code=first_status, detail=first_detail)
+    if failures:
+        response.headers["X-Image-Upload-Failed-Count"] = str(len(failures))
+        logger.warning("seller_image_upload.partial_success product_id=%s saved=%s failed=%s", product.id, len(files) - len(failures), len(failures))
     db.commit()
     db.refresh(product)
     return product

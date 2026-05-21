@@ -12,6 +12,12 @@ def test_supabase_public_url_path_extraction(monkeypatch):
         uploads.get_settings.cache_clear()
 
 
+def test_product_image_validation_allows_supabase_10mb_limit():
+    data = b"\x89PNG\r\n\x1a\n" + b"0" * (6 * 1024 * 1024)
+
+    assert uploads.validate_product_image(data, "image/png") == ".png"
+
+
 def test_seed_image_uses_supabase_when_configured(monkeypatch, tmp_path):
     image = tmp_path / "seed.png"
     image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32)

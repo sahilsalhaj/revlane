@@ -59,6 +59,7 @@ export function SellerPortal() {
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
   const [imageNotice, setImageNotice] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const selectedImagesRef = useRef<SelectedImage[]>([]);
@@ -101,14 +102,22 @@ export function SellerPortal() {
   const createProduct = useMutation({
     mutationFn: async () => {
       const product = await api.createSellerProduct(token!, payloadFromDraft());
-      if (selectedImages.length === 0) return product;
-      return api.uploadSellerProductImages(
-        token!,
-        product.id,
-        selectedImages.map((image) => image.file)
-      );
+      if (selectedImages.length === 0) return { product, imageUploadFailed: false };
+      try {
+        return {
+          product: await api.uploadSellerProductImages(
+            token!,
+            product.id,
+            selectedImages.map((image) => image.file)
+          ),
+          imageUploadFailed: false
+        };
+      } catch {
+        return { product, imageUploadFailed: true };
+      }
     },
-    onSuccess: () => {
+    onSuccess: ({ imageUploadFailed }) => {
+      setSaveNotice(imageUploadFailed ? "Product saved, but some images could not be uploaded." : "Product saved.");
       setIsFormOpen(false);
       setDraft(emptyDraft);
       clearSelectedImages();
@@ -120,14 +129,22 @@ export function SellerPortal() {
   const updateProduct = useMutation({
     mutationFn: async () => {
       const product = await api.updateSellerProduct(token!, editingId!, payloadFromDraft());
-      if (selectedImages.length === 0) return product;
-      return api.uploadSellerProductImages(
-        token!,
-        product.id,
-        selectedImages.map((image) => image.file)
-      );
+      if (selectedImages.length === 0) return { product, imageUploadFailed: false };
+      try {
+        return {
+          product: await api.uploadSellerProductImages(
+            token!,
+            product.id,
+            selectedImages.map((image) => image.file)
+          ),
+          imageUploadFailed: false
+        };
+      } catch {
+        return { product, imageUploadFailed: true };
+      }
     },
-    onSuccess: () => {
+    onSuccess: ({ imageUploadFailed }) => {
+      setSaveNotice(imageUploadFailed ? "Product saved, but some images could not be uploaded." : "Product saved.");
       setEditingId(null);
       setIsFormOpen(false);
       setDraft(emptyDraft);
@@ -260,6 +277,7 @@ export function SellerPortal() {
   }
 
   function resetForNewProduct() {
+    setSaveNotice(null);
     setEditingId(null);
     setDraft(emptyDraft);
     clearSelectedImages();
@@ -267,6 +285,7 @@ export function SellerPortal() {
   }
 
   function openEditor(product: Product) {
+    setSaveNotice(null);
     setEditingId(product.id);
     setDraft(draftFromProduct(product));
     clearSelectedImages();
@@ -401,6 +420,7 @@ export function SellerPortal() {
               </div>
             </CardContent>
           </Card>
+          {saveNotice ? <p className="mt-3 text-sm text-accent">{saveNotice}</p> : null}
 
           {isFormOpen ? (
           <div
@@ -617,7 +637,7 @@ export function SellerPortal() {
                       ))}
                     </div>
                   ) : null}
-                  <p className="mt-2 text-xs text-muted-foreground">JPG, PNG, or WebP. Maximum 5MB each.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">JPG, PNG, or WebP. Maximum 10MB each.</p>
                   {imageNotice ? <p className="mt-2 text-xs text-accent">{imageNotice}</p> : null}
                 </div>
 
@@ -633,7 +653,7 @@ export function SellerPortal() {
                 </Button>
               </form>
               {uploadImages.error ? (
-                <p className="text-sm text-destructive">Image upload failed. Use JPG, PNG, or WebP under 5MB.</p>
+                <p className="text-sm text-destructive">Image upload failed. Use JPG, PNG, or WebP under 10MB.</p>
               ) : null}
             </CardContent>
           </Card>
